@@ -1,8 +1,10 @@
 # ARRRmada
 
+**[Open the live demo on GitHub Pages](https://s-ftf.github.io/ARRRmada/)**
+
 A community directory of merchants who accept Pirate Chain (ARRR). Browse or search by name, products, services and tags. No account is needed to browse or submit a listing. Searches and image resizing run in the browser.
 
-The repository contains every published record and image. Jekyll generates static HTML and three portable exports, [merchants.json](https://s-ftf.github.io/ARRRmada/merchants.json), [categories.json](https://s-ftf.github.io/ARRRmada/categories.json) and [tags.json](https://s-ftf.github.io/ARRRmada/tags.json). Anyone can fork the directory, mirror the output, propose a change or review the history. Browsing works without a database or live API. The submission form uses a Cloudflare Worker and GitHub.
+The repository contains every published record and image. Jekyll generates static HTML and three portable exports, [merchants.json](https://s-ftf.github.io/ARRRmada/merchants.json), [categories.json](https://s-ftf.github.io/ARRRmada/categories.json) and [tags.json](https://s-ftf.github.io/ARRRmada/tags.json). The maintenance form uses a [directory snapshot](https://s-ftf.github.io/ARRRmada/maintenance.json) tied to the published commit. Anyone can fork the directory, mirror the output, propose a change or review the history. Browsing works without a database or live API.
 
 The directory opens in grid view. Choose a section to browse its merchants A–Z, then choose a tag to narrow the results. Selecting a different tag replaces the first. Select the current section again to clear it and keep the search. Sections stay in place as counts update. Each merchant counts once per matching section. Switch to list view for compact rows. Share the page URL to keep your filters and layout.
 
@@ -30,9 +32,9 @@ Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [me
 Use [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) to prepare one pull request with multiple actions. The editor is public. Submitting requires a GitHub account with write access to this repository.
 
 1. Choose an action. Add, edit or remove a category or tag, or edit or remove a merchant. For a new listing use [List a merchant](https://s-ftf.github.io/ARRRmada/listing_tool.html).
-2. Complete the fields, add an optional public note for the reviewer and choose **Add to proposal**. Later actions see earlier changes. For example, create a category, add a tag to it, then assign that tag to a merchant.
+2. Complete the fields, add an optional pull request note and choose **Add to proposal**. Later actions see earlier changes. For example, create a category, add a tag to it, then assign that tag to a merchant.
 3. Check the list. Edit or discard actions as needed. Remove dependent actions first. Choose **Create pull request** and sign in with GitHub in the same tab.
-4. Review the numbered actions, notes, affected records, image changes and CI results on GitHub. Check for other pending proposals that allocate the same new tag IDs. Verify payment details and destinations independently. Merge only after review.
+4. Review the numbered actions, affected records, image changes and CI results on GitHub. Check for other pending proposals that allocate the same new tag IDs. Verify payment details and destinations independently. Action notes, review decisions and follow-up comments stay in the GitHub pull request.
 
 The form creates a General tag for each new category. Removing a category moves its tags and merges General into the chosen destination. Removing a tag requires a replacement. Merchant assignments are deduplicated in order. Image replacements use new filenames. Removing a merchant clears its cropping preference and keeps image files intact.
 
@@ -42,9 +44,13 @@ The form creates a General tag for each new category. Removing a category moves 
 - [Browse settings](_data/browse.yml) select which photos can fill their frames. Other images fit without cropping. Remove references here when retiring a listing.
 - [Gateway research](GATEWAYS.md) covers Pirate BTCPay Server and the five previous integrations. Their [original data](_data/gateways.yml) is retained for reference.
 
-## Enable submissions
+## How the demo is deployed
 
-See the [Worker setup and deployment guide](worker/README.md) for GitHub Pages, Cloudflare, Turnstile, runtime secrets, testing and the production domain. The Worker opens PRs for listings and maintenance. It never merges them. The maintenance form uses a dedicated GitHub OAuth app for sign-in.
+GitHub Pages publishes the Jekyll site from `main`. The public listing form uses Cloudflare Turnstile. The maintenance form uses GitHub sign-in and checks repository write access. Both forms send proposals to the same Cloudflare Worker, which opens pull requests for review. Merging a PR publishes the directory changes.
+
+The [GitHub Actions workflow](.github/workflows/deploy-worker.yml) tests and deploys `arrrmada-submit` when the Worker code, its configuration, the shared maintenance logic or the workflow changes on `main`. Its deployment token is limited to that Worker. Routine directory edits only require the Pages build.
+
+See the [Worker setup guide](worker/README.md) for credentials, sign-in settings, testing and the production domain.
 
 ## Payment and donation buttons
 

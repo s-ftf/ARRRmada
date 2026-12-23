@@ -1,6 +1,13 @@
 # Merchant submissions and directory maintenance
 
-The GitHub Pages form sends the proposed listing and its resized WebP to `POST /api/submit` on a Cloudflare Worker. The Worker checks the request, verifies Turnstile and reads the site’s public exports. It compares edits with the current GitHub record, creates a commit on a new branch and returns the pull request number. Merchants never need GitHub credentials. Maintainers review and merge on GitHub.
+The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudflare Worker, `arrrmada-submit`, for both forms.
+
+| Form | Worker endpoint | Who can submit |
+| --- | --- | --- |
+| [List a merchant](https://s-ftf.github.io/ARRRmada/listing_tool.html) | `POST /api/submit` | Anyone who completes Turnstile verification |
+| [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) | `POST /api/submit/maintenance` | GitHub users with repository write access |
+
+The Worker validates the proposal against the directory and opens a pull request on a new branch. Maintainers review and merge on GitHub. GitHub Actions deploys the Worker with a separate credential scoped to this Worker. The demo uses no Cloudflare GitHub App or Cloudflare-managed builds.
 
 ## Activate the demo
 
