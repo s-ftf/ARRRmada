@@ -1,6 +1,6 @@
 ---
 layout: page
-title: List a merchant
+title: List your business
 style: listing
 script: listing
 ---
@@ -12,8 +12,8 @@ script: listing
          data-repo="{{ site.repo | default: 'https://github.com/s-ftf/ARRRmada' | escape }}">
   <header class="listing-head">
     <div>
-      <h1 id="listing-heading">List a merchant</h1>
-      <p id="listing-intro">Show people what you offer and how to pay with ARRR.</p>
+      <h1 id="listing-heading">List your business</h1>
+      <p id="listing-intro">Tell customers what you offer and how they can pay you with ARRR.</p>
     </div>
     <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}">Listing guide →</a>
   </header>
@@ -24,22 +24,22 @@ script: listing
     <div>
       <form id="listing-form">
         <div class="listing-pair">
-          <label>Merchant name
+          <label>Your business name
             <input id="listing-name" type="text" maxlength="35" placeholder="Harbor Coffee" autocomplete="organization" required>
           </label>
-          <label>Website
+          <label>Your website
             <input id="listing-url" type="url" maxlength="500" placeholder="https://harbor.example" autocomplete="url" required>
           </label>
         </div>
         <label><span class="listing-row">What do you offer? <small id="description-count">0 / 160</small></span>
-          <textarea id="listing-description" maxlength="160" rows="3" required placeholder="A short description of your products or services"></textarea>
+          <textarea id="listing-description" maxlength="160" rows="3" required placeholder="Freshly roasted coffee, loose-leaf teas and brewing equipment. We ship across Canada."></textarea>
         </label>
         <label>How do customers pay with ARRR?
           <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." required>
         </label>
 
         <div>
-          <label for="listing-image">Merchant image <small id="image-rule">Required</small></label>
+          <label for="listing-image">Your logo or photo <small id="image-rule">Required</small></label>
           <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-status" required>
           <button type="button" id="keep-image" hidden>Keep current image</button>
           <p class="listing-note" id="image-status" role="status">PNG, JPEG or WebP up to 10 MB. The image is resized on your device.</p>
@@ -77,19 +77,23 @@ script: listing
         </fieldset>
 
         <div class="submit-listing">
-          <p>Submitting opens a public pull request on GitHub. A maintainer will review it before publication. No account needed.</p>
-          <label class="listing-consent">
-            <input type="checkbox" required>
-            I have permission to share these details and the image publicly.
-          </label>
+          <fieldset class="listing-consent">
+            <legend>May we share your business details and image publicly?</legend>
+            <label>
+              <input type="checkbox" required>
+              Yes, I give ARRRmada permission to publish them on its website and in its public GitHub repository.
+            </label>
+            <p class="listing-note">Your submission will be public on GitHub immediately. It will appear in the directory after approval. No GitHub account needed.</p>
+          </fieldset>
           <div id="verification"></div>
           <p id="listing-error" role="alert" class="listing-alert" hidden></p>
-          <div class="listing-actions">
-            <button class="button" type="submit" id="submit-listing">Submit listing</button>
-            <span class="listing-note" id="submit-status" role="status"></span>
-          </div>
         </div>
       </form>
+      <div class="listing-actions">
+        <button class="button" type="submit" form="listing-form" id="submit-listing">Submit listing</button>
+        <span class="listing-note" role="status" id="submit-status"></span>
+        <button class="button secondary" type="button" id="show-submission" aria-haspopup="dialog" hidden>View submission</button>
+      </div>
     </div>
 
     <aside class="listing-preview" aria-label="Listing preview">
@@ -113,12 +117,16 @@ script: listing
     </aside>
   </div>
 
-  <section class="listing-output" id="listing-output" aria-labelledby="output-heading" hidden>
-    <h2 id="output-heading" tabindex="-1">Submitted for review</h2>
-    <p>Save the link below to follow your submission. Your changes will appear in the directory after a maintainer approves and merges them.</p>
+  <dialog class="listing-output" id="listing-output" aria-labelledby="output-heading" aria-describedby="output-description">
+    <button type="button" id="close-submission" aria-label="Close confirmation">×</button>
+    <svg class="success-mark" viewBox="0 0 32 32" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h2 id="output-heading">Submitted for review</h2>
+    <p id="output-description">Save the pull request link to follow your submission on GitHub. Your changes will appear in the directory after a maintainer approves and merges them.</p>
     <div class="listing-actions">
-      <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer">View pull request ↗</a>
+      <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer" autofocus>View pull request ↗</a>
       <a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a>
     </div>
-  </section>
+  </dialog>
 </section>

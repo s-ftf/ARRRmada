@@ -69,6 +69,53 @@
   text-underline-offset: 4px;
 }
 .review-guide a:hover { color: #f2de98; text-decoration-color: currentColor; }
+.review-guide [data-pr-tab]:not([href]) { color: var(--ink); font-weight: 550; text-decoration: none; }
+.review-guide [data-pr-tab][href]::after { content: " ↗"; font-size: .8em; }
+.review-options {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.review-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 1;
+  padding: 13px 17px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid #494b43;
+  border-radius: 6px;
+}
+.review-options button::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 4px 0;
+  border: solid var(--gold);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.review-options button:hover, .review-options button[aria-expanded="true"] {
+  background: #28261e;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.review-options button[aria-expanded="true"]::after { transform: rotate(225deg); margin-block: 4px 0; }
+.review-panel, .review-options ~ .prompt-box {
+  margin-top: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #191b1a;
+}
+.review-panel { font-size: 15px; }
+.review-panel h3 { margin-top: 0; }
 .review-guide code { font: .88em var(--mono); color: #d2d6cc; }
 .review-guide ol, .review-list { padding-left: 1.35em; margin: 16px 0 0; }
 .review-guide li { padding-left: 6px; margin-top: 12px; }
@@ -148,6 +195,8 @@
   .review-guide h2 { gap: 10px; }
   .review-guide h2 span { font-size: 15px; }
   .review-guide section + section { margin-top: 28px; padding-top: 28px; }
+  .review-options { flex-direction: column; gap: 8px; }
+  .review-options button { padding: 12px 14px; font-size: 14px; }
   .decisions div { grid-template-columns: 1fr; gap: 4px; }
   .pr-lookup { display: grid; grid-template-columns: 1fr; }
   .pr-lookup input, #merchant-json { font-size: 16px; }

@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Review a merchant listing
-description: A five-step guide for ARRRmada maintainers to check a merchant, verify ARRR payments and review the listing on GitHub.
+description: Review a listing against the ARRRmada guidelines and decide whether to approve it, request changes or decline it on GitHub.
 style: review
 script: review
 ---
@@ -9,8 +9,6 @@ script: review
   <div class="wrap">
     <div class="eyebrow">Maintainer guide</div>
     <h1>Review a merchant listing</h1>
-    <p>Check where the link leads, what the business offers and how customers can pay with ARRR.</p>
-    <p>For changes to multiple records, open <a href="{{ '/maintenance.html' | relative_url }}">Directory maintenance</a>. Review those pull requests using their action list and file changes.</p>
   </div>
 </header>
 
@@ -18,14 +16,12 @@ script: review
   <nav class="review-nav" aria-label="Review steps">
     <ol>
       <li><a href="#submission">Merchant submission</a></li>
-      <li><a href="#notification">GitHub notification</a></li>
       <li><a href="#review">Review the listing</a></li>
       <li><a href="#decision">Make a decision</a></li>
-      <li><a href="#respond">Respond on GitHub</a></li>
     </ol>
-    <a class="button secondary" href="{{ site.repo }}/pulls">
+    <a class="button secondary" id="pr-link" href="{{ site.repo }}/pulls" target="_blank" rel="noopener noreferrer">
       <img alt="" src="{{ '/assets/img/icons/github.svg' | relative_url }}" width="17" height="17">
-      Open pull requests
+      <span>Open pull requests</span>
     </a>
     <a class="prompt-jump" href="#prompt">AI review prompt ↓</a>
   </nav>
@@ -33,36 +29,32 @@ script: review
   <article class="review-guide">
     <section id="submission">
       <h2><span>01</span> Merchant submission</h2>
-      <p>Anyone can fill out the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> with a business name, website, description, ARRR payment instructions, image and subsections. For an existing listing, they start with <strong>Suggest an edit</strong> in the <a href="{{ '/' | relative_url }}">directory</a>.</p>
-      <p>The browser resizes new images to WebP. A <a href="{{ site.repo }}/tree/main/worker">Cloudflare Worker</a> verifies the Turnstile challenge, validates the listing and checks for duplicate URLs or outdated edits. It creates a branch, opens a public GitHub pull request (PR) and returns the link to the submitter. The directory updates only after a maintainer merges the PR.</p>
-    </section>
-
-    <section id="notification">
-      <h2><span>02</span> GitHub notification</h2>
-      <p>GitHub alerts maintainers who watch pull requests. On the <a href="{{ site.repo }}">repository</a>, choose <strong>Watch → Custom → Pull requests</strong> and save. Open the PR from your <a href="https://github.com/notifications">notifications</a> or find <strong>Add merchant</strong> or <strong>Update merchant</strong> in the <a href="{{ site.repo }}/pulls">PR list</a>.</p>
-      <p>GitHub shows the owner of the Worker’s token as the author. Verify the business independently, especially when a link changes. If the Worker uses your token, check the PR list even when you receive no alert.</p>
+      <p>Submitting the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> automatically opens a GitHub pull request (PR).</p>
     </section>
 
     <section id="review">
-      <h2><span>03</span> Review the listing</h2>
-      <p>Start in <strong>Files changed</strong>. Read the proposed record before following any merchant links. Use the <a href="#prompt">AI review prompt</a> for a second opinion and check the evidence yourself.</p>
-
-      <div class="safety-note">
-        <strong>Stop if you suspect child sexual abuse material.</strong> Don’t investigate further, save, screenshot, share or paste it into an AI tool. Keep the listing unpublished. Use <a href="https://inhope.org/what-we-do/how-to-report">INHOPE’s reporting guidance</a> and <a href="https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam">report abuse on GitHub</a> if relevant. Keep harmful links out of public comments.
+      <h2><span>02</span> Review the listing</h2>
+      <p>Before approving a listing, check that it meets the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
+      <div class="review-options" role="group" aria-label="Review methods" hidden>
+        <button type="button" aria-controls="manual">Manual review</button>
+        <button type="button" aria-controls="prompt">AI review prompt</button>
       </div>
 
-      <h3>What to check</h3>
-      <ul class="review-list">
-        <li><strong>Files and history.</strong> Expect one <code>_data/merchants/&lt;id&gt;.json</code> and a matching WebP in <code>assets/img/merchants/</code>. Edits can reuse an image or replace just the image. Compare with the current listing. Preserve the ID and <code>legacy_tags</code>. Investigate any unrelated changes or unexpected confirmation date.</li>
-        <li><strong>Visitor safety.</strong> Check the exact domain and any redirects for lookalikes, broken DNS, certificate warnings and malware or phishing reports. Start with <a href="https://transparencyreport.google.com/safe-browsing/search">Google Safe Browsing</a>, existing <a href="https://www.virustotal.com/gui/home/search">VirusTotal reports</a> and <a href="https://check.spamhaus.org/">Spamhaus</a>. A clean result can miss a new threat. A blocklisted shared IP alone says little about this merchant.</li>
-        <li><strong>Business and payment.</strong> If preliminary checks raise no alarms, use an isolated browser without accounts or wallet extensions. Compare contact details and independent sources. Verify any new destination through a previously trusted channel. Find Pirate Chain at checkout or confirm how to request an ARRR invoice. Stop before paying, signing in, downloading anything or connecting a wallet.</li>
-        <li><strong>Offer and audience.</strong> Compare the product, wording and image with the site. Look for broken navigation, misleading claims, impersonation or credible fraud complaints. A basic design or edgy tone is fine. Flag pornography, nudity or graphic violence and note where visitors encounter it.</li>
-        <li><strong>Directory placement.</strong> Search for duplicates. Match the main offer to a <a href="{{ '/categories.json' | relative_url }}">section</a> and <a href="{{ '/tags.json' | relative_url }}">subsection</a>. Put its numeric tag ID first, followed by up to five distinct, relevant extras. Use General only when no specific subsection fits.</li>
-      </ul>
+      <div class="review-panel" id="manual">
+        <h3>What to check</h3>
+        <p>Read the proposal in <a data-pr-tab="/files">Files changed</a> before visiting the merchant’s website.</p>
+        <ul class="review-list">
+          <li><strong>Files and history.</strong> Expect one <code>_data/merchants/&lt;id&gt;.json</code> and a matching WebP in <code>assets/img/merchants/</code>. Edits can reuse an image or replace just the image. Compare with the current listing. Preserve the ID and <code>legacy_tags</code>. Investigate any unrelated changes or unexpected confirmation date.</li>
+          <li><strong>Visitor safety.</strong> Check the exact domain and any redirects for lookalikes, broken DNS, certificate warnings and malware or phishing reports. Start with <a href="https://transparencyreport.google.com/safe-browsing/search">Google Safe Browsing</a>, existing <a href="https://www.virustotal.com/gui/home/search">VirusTotal reports</a> and <a href="https://check.spamhaus.org/">Spamhaus</a>. A clean result can miss a new threat. A blocklisted shared IP alone says little about this merchant.</li>
+          <li><strong>Business and payment.</strong> If preliminary checks raise no alarms, use an isolated browser without accounts or wallet extensions. Compare contact details and independent sources. Verify any new destination through a previously trusted channel. Find Pirate Chain at checkout or confirm how to request an ARRR invoice. Stop before paying, signing in, downloading anything or connecting a wallet.</li>
+          <li><strong>Offer and audience.</strong> Compare the product, wording and image with the site. Look for broken navigation, misleading claims, impersonation or credible fraud complaints. A basic design or edgy tone is fine. Flag pornography, nudity or graphic violence and note where visitors encounter it.</li>
+          <li><strong>Directory placement.</strong> Search for duplicates. Match the main offer to a <a href="{{ '/categories.json' | relative_url }}">section</a> and <a href="{{ '/tags.json' | relative_url }}">subsection</a>. Put its numeric tag ID first, followed by up to five distinct, relevant extras. Use General only when no specific subsection fits.</li>
+        </ul>
+      </div>
 
       <div class="prompt-box" id="prompt" data-repo="{{ site.repo | escape }}">
         <h3>AI review prompt</h3>
-        <p>The guide link in a form PR loads that proposal here. You can also enter a public PR below. Check the text for sensitive details, then copy it into a web-enabled agent. This page reads from GitHub without visiting the merchant or sending anything to an AI service.</p>
+        <p>Open this guide from a listing PR or load it below. Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
         <form id="pr-form" hidden>
           <label for="pr-reference">Pull request number or URL</label>
           <div class="pr-lookup">
@@ -71,7 +63,7 @@ script: review
           </div>
           <details id="manual-entry">
             <summary>Paste the merchant JSON instead</summary>
-            <p>In <strong>Files changed</strong>, open the merchant JSON’s <strong>… → View file</strong>. Copy the complete proposed file, without diff markers. Include the PR number above if available.</p>
+            <p>In <a data-pr-tab="/files">Files changed</a>, open the merchant JSON’s <strong>… → View file</strong>. Copy the complete proposed file, without diff markers. Include the PR number above if available.</p>
             <label for="merchant-json">Proposed merchant JSON</label>
             <textarea id="merchant-json" rows="6" spellcheck="false" autocomplete="off"></textarea>
           </details>
@@ -95,44 +87,46 @@ script: review
     </section>
 
     <section id="decision">
-      <h2><span>04</span> Make a decision</h2>
-      <p>Compare your review with the agent’s sources and dates. Resolve conflicting evidence and repeat any missing critical checks. You make the decision.</p>
-      <dl class="decisions">
-        <div><dt><a href="#approve">Approve</a></dt><dd>The business, destination and ARRR payment route check out. The listing is accurate, no material safety concerns remain and the automated checks pass.</dd></div>
-        <div><dt><a href="#changes">Request changes</a></dt><dd>A specific correction or piece of evidence could resolve the issue. Keep the PR open while you verify it.</dd></div>
-        <div><dt><a href="#decline">Decline</a></dt><dd>Close without merging for credible harm, fraud, an impersonated business, a duplicate or a merchant that does not accept ARRR.</dd></div>
-      </dl>
-    </section>
+      <h2><span>03</span> Make a decision</h2>
+      <p>After the manual and AI reviews, decide how to respond to <a id="decision-pr" data-pr-tab="">this pull request</a>.</p>
+      <div class="review-options" role="group" aria-label="Decision instructions" hidden>
+        <button type="button" aria-controls="approve">Approve</button>
+        <button type="button" aria-controls="changes">Request changes</button>
+        <button type="button" aria-controls="decline">Decline</button>
+      </div>
 
-    <section id="respond">
-      <h2><span>05</span> Respond on GitHub</h2>
-      <p>Review the latest commit. If GitHub lists you as the PR author, ask another maintainer for a formal review. You can still leave a comment.</p>
+      <div class="review-panel" id="approve">
+        <h3>Approve and merge</h3>
+        <p>Approve only after verifying the business, website, ARRR payment instructions and listing details.</p>
+        <ol>
+          <li>If you verified ARRR payment, you can update the JSON in <a data-pr-tab="/files">Files changed</a> on the PR branch with <code>"confirmed_on": "YYYY-MM-DD"</code> using the verification date. Recheck any new commit.</li>
+          <li>Open <a data-pr-tab="/checks">Checks</a>. Verify that <strong>Check directory</strong> passed for the latest commit. Return to <a data-pr-tab="/files">Files changed</a> and choose <strong>Review changes</strong>. Summarize your evidence and select <strong>Approve → Submit review</strong>.</li>
+          <li>On <a data-pr-tab="">Conversation</a>, confirm the target is <code>main</code> and all required reviews and checks are complete. Select <strong>Merge pull request → Confirm merge</strong> or the merge method the repository allows.</li>
+          <li>Delete the finished <code>listing/…</code> branch if offered. After GitHub Pages publishes, find the merchant in the <a href="{{ '/' | relative_url }}">directory</a> and verify the card, link, payment instructions and filters.</li>
+        </ol>
+        <p class="review-docs">If GitHub lists you as the PR author, leave a comment and ask another maintainer for a formal review.</p>
+      </div>
 
-      <h3 id="changes">Request changes</h3>
-      <ol>
-        <li>Open <strong>Files changed</strong>. Use <strong>+</strong> beside the relevant line to start a review if you want to point to a specific field.</li>
-        <li>Choose <strong>Review changes</strong>. Explain the problem and what would resolve it. Select <strong>Request changes → Submit review</strong>.</li>
-        <li>The form collects no contact details. Leave the request on the PR for anyone following the saved link. If needed, use an independently verified business contact to ask for a corrected form submission. That creates a new PR. Cross-link the two and close the superseded one after checking the replacement.</li>
-      </ol>
-      <blockquote>“The checkout lists other currencies. Could you link to your ARRR payment instructions or explain how a customer requests an ARRR invoice?”</blockquote>
-      <!-- Screenshot: Files changed, Review changes and the submitted change request. -->
+      <div class="review-panel" id="changes">
+        <h3>Request changes</h3>
+        <p>A specific correction or piece of evidence could resolve the issue. Keep the PR open while you verify it.</p>
+        <ol>
+          <li>Open <a data-pr-tab="/files">Files changed</a>. Use <strong>+</strong> beside the relevant line to start a review if you want to point to a specific field.</li>
+          <li>Choose <strong>Review changes</strong>. Explain the problem and what would resolve it. Select <strong>Request changes → Submit review</strong>.</li>
+          <li>Leave the PR open for corrections. If the merchant submits a new form, link the two PRs in <a data-pr-tab="">Conversation</a> and close the old one after checking the replacement.</li>
+        </ol>
+        <blockquote>“The checkout lists other currencies. Could you link to your ARRR payment instructions or explain how a customer requests an ARRR invoice?”</blockquote>
+        <p class="review-docs">If GitHub lists you as the PR author, leave a comment and ask another maintainer for a formal review.</p>
+      </div>
 
-      <h3 id="approve">Approve and merge</h3>
-      <ol>
-        <li>After verifying ARRR payment, you may edit the JSON on the PR branch to record <code>"confirmed_on": "YYYY-MM-DD"</code> with the actual verification date. A URL or payment change clears the old confirmation. Review any new commit before proceeding.</li>
-        <li>Open <strong>Checks</strong>. Verify that <strong>Check directory</strong> passed for the latest commit. Return to <strong>Files changed → Review changes</strong>, summarize your evidence and select <strong>Approve → Submit review</strong>.</li>
-        <li>On <strong>Conversation</strong>, confirm the target is <code>main</code> and all required reviews and checks are complete. Select <strong>Merge pull request → Confirm merge</strong> or the merge method the repository allows.</li>
-        <li>Delete the finished <code>listing/…</code> branch if offered. After GitHub Pages publishes, find the merchant in the <a href="{{ '/' | relative_url }}">directory</a> and verify the card, link, payment instructions and filters.</li>
-      </ol>
-      <!-- Screenshots: successful Checks, Approve, Confirm merge and Delete branch. -->
-
-      <h3 id="decline">Decline without merging</h3>
-      <ol>
-        <li>On <strong>Conversation</strong>, leave a brief factual reason without sensitive details or unsafe links.</li>
-        <li>Select <strong>Close pull request</strong>. Confirm it shows <strong>Closed</strong> and delete the unused proposal branch if appropriate. The PR history remains public.</li>
-      </ol>
-      <!-- Screenshot: Close pull request and the Closed status. -->
-      <p class="review-docs">GitHub help · <a href="https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request">Reviews</a> · <a href="https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/merging-a-pull-request">Merging</a> · <a href="https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/closing-a-pull-request">Closing</a></p>
+      <div class="review-panel" id="decline">
+        <h3>Decline without merging</h3>
+        <p>Decline a duplicate, a fraudulent or unsafe listing, or a business that does not accept ARRR.</p>
+        <ol>
+          <li>On <a data-pr-tab="">Conversation</a>, leave a brief factual reason without sensitive details or unsafe links.</li>
+          <li>Select <strong>Close pull request</strong>. Confirm it shows <strong>Closed</strong> and delete the unused proposal branch if appropriate. The PR history remains public.</li>
+        </ol>
+      </div>
     </section>
   </article>
 </div>

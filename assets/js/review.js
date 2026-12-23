@@ -18,11 +18,55 @@
   const merchantPath = /^_data\/merchants\/([a-zA-Z0-9]{8})\.json$/;
   const imagePath = /^assets\/img\/merchants\/([a-zA-Z0-9]{8})\.webp$/;
 
+  // With JavaScript off, all instructions stay readable without the switches.
+  const panels = new Map();
+  for (const group of document.querySelectorAll('.review-options')) {
+    const buttons = group.querySelectorAll('button');
+    function expand(selected) {
+      for (const button of buttons) {
+        el(button.getAttribute('aria-controls')).hidden = button !== selected;
+        button.setAttribute('aria-expanded', String(button === selected));
+      }
+    }
+    for (const button of buttons) {
+      const panel = el(button.getAttribute('aria-controls'));
+      panels.set(panel.id, () => expand(button));
+      button.addEventListener('click', () => expand(panel.hidden ? button : null));
+    }
+    expand();
+    group.hidden = false;
+  }
+  const openPrompt = panels.get('prompt');
+  const jump = document.querySelector('.prompt-jump');
+  jump.addEventListener('click', openPrompt);
+  const revealSection = () => panels.get(location.hash.slice(1))?.();
+  window.addEventListener('hashchange', revealSection);
+  revealSection();
+
+  // Build links only from the configured repository and a validated PR number.
+  function linkPull(number) {
+    const pr = number ? repo + '/pull/' + number : '';
+    const link = el('pr-link');
+    link.href = pr || repo + '/pulls';
+    link.querySelector('span').textContent = number ? 'Open PR #' + number : 'Open pull requests';
+    el('decision-pr').textContent = number ? 'PR #' + number : 'this pull request';
+    jump.textContent = number ? 'Change PR' : 'Load a PR';
+    for (const tab of document.querySelectorAll('[data-pr-tab]')) {
+      if (pr) {
+        tab.href = pr + tab.dataset.prTab;
+        tab.target = '_blank';
+        tab.rel = 'noopener noreferrer';
+      } else {
+        tab.removeAttribute('href');
+      }
+    }
+  }
+
   function prNumber() {
     const input = reference.value.trim();
     const prefix = repo + '/pull/';
     const match = input.startsWith(prefix)
-      ? input.slice(prefix.length).match(/^([1-9]\d*)(?:\/files)?\/?(?:[?#].*)?$/)
+      ? input.slice(prefix.length).match(/^([1-9]\d*)(?:\/(?:files|checks))?\/?(?:[?#].*)?$/)
       : input.match(/^#?([1-9]\d*)$/);
     if (!match) throw new Error('Enter a PR number or a pull request URL from ' + repo + '.');
     return match[1];
@@ -93,6 +137,7 @@
   }
 
   function showPrompt(number, record, links = []) {
+    linkPull(number);
     const pr = repo + '/pull/' + number;
     const context = number ? ['PR ' + pr, 'Files changed ' + pr + '/files', ...links] : ['PR link unavailable'];
     // Substitute the JSON last, as plain text, even if it contains replacement tokens.
@@ -108,6 +153,7 @@
   }
 
   function clearPrompt() {
+    linkPull();
     preview.value = template;
     copy.disabled = Boolean(reference.value.trim() || manual.value.trim());
     copy.querySelector('span').textContent = 'Copy template';
@@ -133,6 +179,7 @@
     clearPrompt();
     load.disabled = reference.disabled = manual.disabled = reset.disabled = true;
     copy.disabled = true;
+    let resolved;
     try {
       const signal = AbortSignal.timeout(15000);
       if (branch) {
@@ -143,6 +190,7 @@
           throw new Error('No matching open PR. Enter the PR number or paste the merchant JSON.');
         }
         reference.value = pulls[0].number;
+        resolved = prNumber();
       }
       const number = prNumber();
       message('Reading PR #' + number + ' from GitHub…');
@@ -153,6 +201,9 @@
       message('Loaded ' + record.name + ' from PR #' + number + ' at ' + revision.slice(0, 7) + '. Reload if the PR changes.');
     } catch (error) {
       updateManual();
+      // The branch lookup can succeed even if the prompt cannot use the files.
+      if (resolved) linkPull(resolved);
+      openPrompt();
       message(error instanceof TypeError || error.name === 'TimeoutError'
         ? 'Could not reach GitHub. Try again or paste the merchant JSON.' : error.message, true);
     } finally {
@@ -173,7 +224,15 @@
     reference.focus();
   });
   form.hidden = false;
-  const branch = new URLSearchParams(location.search).get('branch');
-  if (/^listing\/[a-f0-9]{24}$/.test(branch)) loadProposal(branch);
-  else updateManual();
+  const query = new URLSearchParams(location.search);
+  const branch = query.get('branch');
+  const number = query.get('pr');
+  if (/^listing\/[a-f0-9]{24}$/.test(branch)) {
+    loadProposal(branch);
+  } else if (/^[1-9]\d*$/.test(number)) {
+    reference.value = number;
+    loadProposal();
+  } else {
+    updateManual();
+  }
 })();

@@ -18,6 +18,8 @@
   const preview = el('sample-image');
   const submit = el('submit-listing');
   const status = el('submit-status');
+  const confirmation = el('listing-output');
+  const receipt = el('show-submission');
   const clean = text => text.trim().replace(/[\r\n]+/g, ' ');
   const value = field => clean(el('listing-' + field).value);
   const imageHelp = el('image-status').textContent;
@@ -27,7 +29,9 @@
   let imageBlob;
   let imageVersion = 0;
   let widget;
-  let sending = false;
+  receipt.addEventListener('click', () => confirmation.showModal());
+  el('close-submission').addEventListener('click', () => confirmation.close());
+  confirmation.addEventListener('close', () => receipt.focus());
 
   function website(url) {
     try {
@@ -158,8 +162,7 @@
     script.onerror = () => invalid('Verification could not load. Allow challenges.cloudflare.com and refresh the page.');
     script.onload = () => {
       widget = window.turnstile.render('#verification', {
-        sitekey, action: 'listing', theme: 'dark',
-        size: el('verification').clientWidth < 300 ? 'compact' : 'flexible',
+        sitekey, action: 'listing', theme: 'dark', size: 'normal',
         'error-callback': () => invalid('Verification failed. Check your connection and try again.')
       });
     };
@@ -168,7 +171,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending || submit.disabled) return;
+    if (submit.disabled || form.inert) return;
     for (const field of fields) {
       const input = el('listing-' + field);
       if (!value(field) || value(field).length > input.maxLength) {
@@ -182,7 +185,7 @@
     if (url.href.length > el('listing-url').maxLength) return invalid('The encoded website address must fit in 500 characters.');
     const duplicate = merchants.find(item => item.id !== current?.id && website(item.url)?.href === url.href);
     if (duplicate) return invalid('This address is already listed for ' + duplicate.name + '. Use that listing to suggest an update.');
-    if (!imageBlob && !current) return invalid('Choose a merchant image to continue.');
+    if (!imageBlob && !current) return invalid('Choose a logo or photo to continue.');
     const choices = selected().map(tag => Number(tag.value));
     if (!choices.length || choices.length > 6 || choices.length !== placements.childElementCount ||
         new Set(choices).size !== choices.length) return invalid('Choose one to six distinct subsections.');
@@ -197,11 +200,10 @@
     if (imageBlob) data.set('image', imageBlob, 'merchant.webp');
     data.set('cf-turnstile-response', token);
     el('listing-error').hidden = true;
-    sending = true;
     form.setAttribute('aria-busy', 'true');
     form.inert = true;
-    submit.disabled = true;
-    status.textContent = 'Opening your pull request…';
+    submit.disabled = submit.hidden = true;
+    status.textContent = 'Submitting…';
     try {
       const response = await fetch(endpoint, {
         method: 'POST', body: data, credentials: 'omit', redirect: 'error',
@@ -212,18 +214,21 @@
       if (!Number.isSafeInteger(result.number) || result.number < 1) throw new Error();
       el('pull-request').href = repo + '/pull/' + result.number;
       el('pull-request').textContent = 'View pull request #' + result.number + ' ↗';
-      el('listing-editor').hidden = true;
-      el('listing-output').hidden = false;
-      el('output-heading').focus();
+      confirmation.showModal();
+      receipt.hidden = false;
+      status.textContent = 'Submitted for review';
     } catch {
       invalid('Could not confirm the submission. Your details are still here. Check your connection and try again.');
     } finally {
-      sending = false;
       form.removeAttribute('aria-busy');
-      form.inert = false;
-      submit.disabled = false;
-      status.textContent = '';
-      if (el('listing-output').hidden) window.turnstile.reset(widget);
+      // Keep the submitted form intact behind the dialog and prevent a second submission.
+      if (receipt.hidden) {
+        form.inert = false;
+        submit.disabled = submit.hidden = false;
+        status.textContent = '';
+        window.turnstile.reset(widget);
+        submit.focus();
+      }
     }
   });
 

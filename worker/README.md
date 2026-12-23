@@ -6,7 +6,7 @@ The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudfl
 
 | Form | Worker endpoint | Who can submit |
 | --- | --- | --- |
-| [List a merchant](https://s-ftf.github.io/ARRRmada/listing_tool.html) | `POST /api/submit` | Anyone who completes Turnstile verification |
+| [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html) | `POST /api/submit` | Anyone who completes Turnstile verification |
 | [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) | `POST /api/submit/maintenance` | GitHub users with repository write access |
 
 The Worker validates the proposal against the directory and opens a pull request on a new branch. Maintainers review and merge on GitHub. GitHub Actions deploys the Worker with a separate credential scoped to this Worker. The demo uses no Cloudflare GitHub App or Cloudflare-managed builds.

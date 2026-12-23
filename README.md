@@ -11,7 +11,7 @@ The directory opens in grid view. Choose a section to browse its merchants A–Z
 ## Submit a listing
 
 1. Search the [directory](https://s-ftf.github.io/ARRRmada/) first. For an existing listing, open the three-dot menu and choose **Suggest an edit**. Use **Report an issue** for problems that need investigation, such as a closed business.
-2. Open [List a merchant](https://s-ftf.github.io/ARRRmada/listing_tool.html) for a new business. Explain what you offer and how to pay with ARRR. Add a public image or keep the current one on an edit. Choose a primary section and subsection, then up to five additional subsections.
+2. Open [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html) for a new business. Explain what you offer and how to pay with ARRR. Add a public image or keep the current one on an edit. Choose a primary section and subsection, then up to five additional subsections.
 3. Check the preview, complete the verification and submit. Save the link to the public pull request. No GitHub account is required for submissions.
 
 Your details and image become public on GitHub when you submit, even if the proposal is declined. Do not include private information. A maintainer reviews every change before it appears on the site.
@@ -31,7 +31,7 @@ Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [me
 
 Use [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) to prepare one pull request with multiple actions. The editor is public. Submitting requires a GitHub account with write access to this repository.
 
-1. Choose an action. Add, edit or remove a category or tag, or edit or remove a merchant. For a new listing use [List a merchant](https://s-ftf.github.io/ARRRmada/listing_tool.html).
+1. Choose an action. Add, edit or remove a category or tag, or edit or remove a merchant. For a new listing use [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html).
 2. Complete the fields, add an optional pull request note and choose **Add to proposal**. Later actions see earlier changes. For example, create a category, add a tag to it, then assign that tag to a merchant.
 3. Check the list. Edit or discard actions as needed. Remove dependent actions first. Choose **Create pull request** and sign in with GitHub in the same tab.
 4. Review the numbered actions, affected records, image changes and CI results on GitHub. Check for other pending proposals that allocate the same new tag IDs. Verify payment details and destinations independently. Action notes, review decisions and follow-up comments stay in the GitHub pull request.
