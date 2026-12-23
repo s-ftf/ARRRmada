@@ -1,4 +1,5 @@
 # Run with Ruby from a checkout or use --built after a Jekyll build.
+require "cgi"
 require "date"
 require "json"
 require "uri"
@@ -136,6 +137,13 @@ if ARGV.include?("--built")
         "show the same sections in the merchant form")
   check(tag_options && tag_options.scan(/value="(\d+)" data-section="([^"]+)"/) ==
         tags.map { |tag| [tag["id"].to_s, tag["category"]] }, "check merchant form subsections")
+  guide = File.read("_site/listing_review.html")
+  prompt = CGI.unescapeHTML(guide[/<textarea id="review-prompt"[^>]*>(.*?)<\/textarea>/m, 1].to_s)
+  categories.each do |category|
+    options = tags.select { |tag| tag["category"] == category["id"] }
+    names = options.map { |tag| "#{tag['id']} #{tag['name']}" }.join(", ")
+    check(prompt.include?("#{category['name']} — #{names}"), "check review prompt tags for #{category['id']}")
+  end
   panel = page[/<div id="section-tags".*?<\/div>/m]
   check(panel && panel.scan(/data-tag="(\d+)"/).flatten.map(&:to_i).sort == ids.sort, "show each tag once in the index")
   cards = page.scan(/<article class="merchant" id="([^"]+)"/).flatten
