@@ -65,7 +65,8 @@ test('rejects invalid targets, forged paths, duplicates, unsafe fields and inval
     {type: 'remove-category', id: 'travel', target: 'travel'},
     {type: 'remove-tag', id: 2, target: 3}, {type: 'remove-tag', id: 1, target: 99},
     {type: 'remove-tag', id: 1, target: 1}, {...changes[7], note: 'A\n# Header'},
-    ...[{image: '../../file'}, {id: '../user'}, {tags: []}, {tags: [1, 1]}, {tags: [1, 14]},
+    ...[{image: '../../file'}, {id: '../user'}, {review_type: 'approved'}, {note: 'Private'},
+      {tags: []}, {tags: [1, 1]}, {tags: [1, 14]},
       {url: 'https://air.example'}, {url: 'https://me:pass@example.com'}, {url: 'javascript:x'},
       {confirmed_on: '2025-02-30'}, {confirmed_on: '2999-10-01'}, {payment: '', confirmed_on: '2025-01-01'},
       {name: 'Store'}].map(fields => ({...changes[6], changes: fields}))
@@ -158,6 +159,7 @@ test('builds a single reviewed proposal with server-selected paths, replacements
   assert.equal(pr.base, 'main');
   assert.match(pr.body, /writer/);
   assert.match(pr.body, /Closed/);
+  assert.doesNotMatch(JSON.stringify(tree.tree), /Closed|Ask @owner/);
   assert.doesNotMatch(pr.body, /@owner|#98|impostor|secret/);
 });
 
