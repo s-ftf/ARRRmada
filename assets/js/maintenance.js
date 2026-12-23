@@ -72,7 +72,7 @@ function render(next) {
     el(group + '-count').textContent = list.length;
   }
   el('total').textContent = actions.length + (actions.length === 1 ? ' action' : ' actions');
-  el('empty').hidden = !!actions.length;
+  el('proposal').hidden = actions.length === 0;
   el('actions').replaceChildren();
   steps.forEach(({summary, note}, index) => {
     const li = node('li', summary);
@@ -382,7 +382,6 @@ async function load() {
       revision: draft.revision, actions: draft.actions});
     if (!Number.isSafeInteger(number)) throw new Error('No pull request number returned. Check open pull requests.');
     workspace.querySelector('.composer').hidden = el('submit-area').hidden = true;
-    workspace.classList.add('sent');
     for (const group of document.querySelectorAll('.action-buttons')) group.hidden = true;
     const link = node('a', 'Review pull request #' + number + ' ↗');
     link.href = page.dataset.repo + '/pull/' + number;

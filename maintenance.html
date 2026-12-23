@@ -6,9 +6,8 @@ style: maintenance
 ---
 <section class="wrap maintenance" data-endpoint="{{ site.submission_url | escape }}" data-repo="{{ site.repo | escape }}">
   <header class="intro">
-    <div class="eyebrow">Maintainer tools</div>
     <h1>Directory maintenance</h1>
-    <p>Group changes into one pull request. The directory updates only after a reviewer merges it.</p>
+    <p>Choose an action below and complete the form. You can submit one or more changes in a single pull request.</p>
   </header>
   <noscript>Enable JavaScript to build a maintenance proposal.</noscript>
   <p id="status" role="status" tabindex="-1">Loading the directory…</p>
@@ -57,12 +56,11 @@ style: maintenance
         </div>
       </form>
     </section>
-    <section class="proposal" aria-labelledby="proposal-title">
+    <section class="proposal" id="proposal" aria-labelledby="proposal-title" hidden>
       <div class="panel-head">
         <h2 id="proposal-title" tabindex="-1">Your proposal</h2>
         <span id="total"></span>
       </div>
-      <p id="empty">Choose an action to get started. Each change will appear here in the order it will be applied.</p>
       <ol id="actions"></ol>
       <div id="submit-area">
         <p id="impact" class="caption"></p>

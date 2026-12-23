@@ -1,12 +1,12 @@
 .maintenance { max-width: 1060px; margin-block: 62px 90px; }
+.maintenance:has(.proposal[hidden]) { max-width: 650px; }
 .intro { margin-bottom: 36px; }
-.intro .eyebrow { color: var(--gold); font-size: 11px; text-transform: uppercase; }
-.intro h1 { margin: 10px 0 14px; font-size: clamp(32px, 4vw, 49px); letter-spacing: -.045em; }
-.intro p { font-size: 16px; }
+.intro h1 { margin-bottom: 14px; font-size: clamp(32px, 4vw, 49px); letter-spacing: -.045em; }
+.intro p { font-size: 16px; text-wrap: balance; }
 .maintenance a, .text-button { color: var(--gold); }
 .maintenance a:hover, .text-button:hover { text-decoration: underline; }
 .workspace { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
-.workspace.sent { grid-template-columns: 1fr; }
+.workspace:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 .composer, .proposal { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 0 26px 25px; }
 .composer { background: var(--surface); }
 .panel-head, .group, .tools, .group h3, .action-buttons, .help { display: flex; align-items: center; gap: 10px; }
@@ -23,7 +23,6 @@
 .tools button:last-child:hover { border-color: #e8a395; color: #e8a395; }
 .caption, .text-button, #problem, .action-buttons button { font-size: 13px; line-height: 1.55; }
 #choices .caption, #submit-area { margin-top: 22px; }
-#empty { padding: 42px 4px; font-size: 15px; line-height: 1.65; border-bottom: 1px dashed #40443d; }
 #actions { margin: 0; padding: 0; list-style: none; counter-reset: change; }
 #actions li { padding: 19px 0 17px 36px; position: relative; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #actions li::before { counter-increment: change; content: counter(change, decimal-leading-zero); position: absolute; top: 22px; left: 0; color: var(--gold); font: 13px var(--mono); }
@@ -65,5 +64,4 @@
   .group { flex-direction: column; align-items: stretch; gap: 13px; }
   .tools button { flex: 1; min-height: 40px; }
   #editor input, #editor select, #editor textarea { font-size: 16px; }
-  #empty { padding: 24px 0; }
 }
