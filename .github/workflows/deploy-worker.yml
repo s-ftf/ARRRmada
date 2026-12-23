@@ -1,0 +1,42 @@
+name: Deploy submission Worker
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/*.mjs'
+      - 'worker/wrangler.jsonc'
+      - 'assets/js/maintenance-model.js'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrrmada-submit-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test both submission routes
+        run: |
+          node scripts/check-submissions.mjs
+          node scripts/check-maintenance.mjs
+      - name: Install Wrangler
+        run: npm install --prefix "$RUNNER_TEMP/deploy" --no-audit --no-fund --no-save wrangler@4.177.0
+      - name: Deploy arrrmada-submit
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: '"$RUNNER_TEMP/deploy/node_modules/.bin/wrangler" deploy --config worker/wrangler.jsonc'

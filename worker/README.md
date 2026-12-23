@@ -14,19 +14,10 @@ The GitHub Pages form sends the proposed listing and its resized WebP to `POST /
    | `GITHUB_TOKEN` | Fine-grained token from step 3 |
    | `TURNSTILE_SECRET` | Secret key for the widget in step 2 |
 
-5. In the same Worker, open **Settings → Builds → Connect**. Authorize GitHub for the one repository. Use the following [build settings](https://developers.cloudflare.com/workers/ci-cd/builds/).
+5. Under **Settings → Builds → API token for external CI/CD**, create a token scoped only to **arrrmada-submit** with **Individual Workers Editor** permissions. Keep the existing `workers.dev` address enabled. Leave Cloudflare's built-in Git connection disconnected.
+6. Save the token as `CLOUDFLARE_API_TOKEN` and the matching account ID as `CLOUDFLARE_ACCOUNT_ID` in [GitHub Actions repository secrets](https://github.com/s-ftf/ARRRmada/settings/secrets/actions). The [deployment workflow](../.github/workflows/deploy-worker.yml) tests both submission routes and deploys changes from `main` to this one Worker. Start a manual run on `main` from [Deploy submission Worker](https://github.com/s-ftf/ARRRmada/actions/workflows/deploy-worker.yml) to deploy without changing files.
 
-   | Setting | Value |
-   | --- | --- |
-   | Repository | `s-ftf/ARRRmada` |
-   | Production branch | `main` |
-   | Root directory | `worker` |
-   | Build command | Leave empty |
-   | Deploy command | `npx wrangler@4.177.0 deploy` |
-   | Preview builds | Off |
-   | Build watch paths, include | `worker/*` and `assets/js/maintenance-model.js` |
-
-   Keep the existing `workers.dev` address enabled. Start the first production build if it hasn't run. If the dashboard waits for a push, merge a small change under `worker/` to trigger it. Subsequent changes to merchant records do not need a Worker rebuild. Review all changes to Worker code and deployment configuration before merging. Deployed code can access the runtime secrets. The Worker imports the shared action logic from [maintenance-model.js](../assets/js/maintenance-model.js). Keep the entire repository available to the build.
+Review changes to the workflow, Worker code, Wrangler configuration and [shared action logic](../assets/js/maintenance-model.js) before merging. These files control what runs with runtime credentials. Changes to merchant data and static templates only need a Pages rebuild. Renew the [Worker-scoped token](https://developers.cloudflare.com/workers/authorization/workers/) before expiration and update the GitHub secret.
 
 ## Enable maintainer sign-in
 
@@ -73,4 +64,4 @@ For offline checks, run `node scripts/check-submissions.mjs` and `node scripts/c
    ```
 
 4. Update the OAuth app homepage and callback to `https://arrrmada.com/` and `https://arrrmada.com/maintenance.html`. Keep the Pages build revision in the published snapshot.
-5. Give the Cloudflare deployment token permission to manage Worker routes for that zone. Deploy and repeat the smoke test with the new origin and endpoint. The Worker accepts one site origin. Use a separate Worker and credentials if you keep a writable demo.
+5. Configure the routes in the Cloudflare dashboard before switching over. If Wrangler needs to change routes, use a separate authorized deployment with route permissions scoped to this zone. Repeat the smoke test with the new origin and endpoint. The Worker accepts one site origin. Use a separate Worker and credentials if you keep a writable demo.
