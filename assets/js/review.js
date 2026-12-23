@@ -3,7 +3,8 @@
 
   const el = id => document.getElementById(id);
   const repo = el('prompt').dataset.repo;
-  const api = 'https://api.github.com/repos' + new URL(repo).pathname;
+  const repository = new URL(repo).pathname.slice(1);
+  const api = 'https://api.github.com/repos/' + repository;
   const form = el('pr-form');
   const reference = el('pr-reference');
   const manual = el('merchant-json');
@@ -46,7 +47,7 @@
     try { record = JSON.parse(raw); } catch {
       throw new Error('Use the full JSON file, without diff markers or Markdown.');
     }
-    if (!/^[a-zA-Z0-9]{8}$/.test(record?.id || '') ||
+    if (typeof record?.id !== 'string' || !/^[a-zA-Z0-9]{8}$/.test(record.id) ||
         !['name', 'url', 'description', 'image'].every(key => typeof record[key] === 'string') ||
         !Array.isArray(record.tags)) {
       throw new Error('Expected one merchant record with an ID, name, URL, description, image and tags.');
@@ -128,30 +129,42 @@
     }
   }
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
+  async function loadProposal(branch) {
     clearPrompt();
-    let number;
-    try { number = prNumber(); } catch (error) {
-      message(error.message, true);
-      return;
-    }
     load.disabled = reference.disabled = manual.disabled = reset.disabled = true;
-    message('Reading PR #' + number + ' from GitHub…');
+    copy.disabled = true;
     try {
-      const {record, links, revision} = await readProposal(number, AbortSignal.timeout(15000));
+      const signal = AbortSignal.timeout(15000);
+      if (branch) {
+        message('Finding the open PR on GitHub…');
+        const head = repository.split('/')[0] + ':' + branch;
+        const pulls = await github('/pulls?state=open&head=' + encodeURIComponent(head), signal);
+        if (pulls.length !== 1 || pulls[0].head.ref !== branch) {
+          throw new Error('No matching open PR. Enter the PR number or paste the merchant JSON.');
+        }
+        reference.value = pulls[0].number;
+      }
+      const number = prNumber();
+      message('Reading PR #' + number + ' from GitHub…');
+      const {record, links, revision} = await readProposal(number, signal);
       manual.value = '';
       el('manual-entry').open = false;
       showPrompt(number, record, links);
       message('Loaded ' + record.name + ' from PR #' + number + ' at ' + revision.slice(0, 7) + '. Reload if the PR changes.');
     } catch (error) {
+      updateManual();
       message(error instanceof TypeError || error.name === 'TimeoutError'
         ? 'Could not reach GitHub. Try again or paste the merchant JSON.' : error.message, true);
     } finally {
+      reset.hidden = !(reference.value || manual.value);
       load.disabled = reference.disabled = manual.disabled = reset.disabled = false;
     }
-  });
+  }
 
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    loadProposal();
+  });
   form.addEventListener('input', updateManual);
   reset.addEventListener('click', () => {
     form.reset();
@@ -170,11 +183,14 @@
     }
   });
   form.hidden = copy.hidden = false;
-  updateManual();
+  const branch = new URLSearchParams(location.search).get('branch');
+  if (/^listing\/[a-f0-9]{24}$/.test(branch)) loadProposal(branch);
+  else updateManual();
 
   const steps = [...document.querySelectorAll('.review-nav ol a')];
   function highlightStep() {
     const current = steps.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 100).pop() || steps[0];
+    if (current.hasAttribute('aria-current')) return;
     for (const link of steps) {
       if (link === current) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');

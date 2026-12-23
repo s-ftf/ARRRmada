@@ -16,7 +16,7 @@ Your details and image become public on GitHub when you submit, even if the prop
 
 ## Maintaining the directory
 
-Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [merchant review guide](https://s-ftf.github.io/ARRRmada/listing_review.html). Its optional AI prompt accepts a public PR number, PR link or pasted merchant JSON and includes the current sections and tags. The PR is attributed to the owner of the Worker’s GitHub token. Anyone can propose an edit, including a new destination for an existing merchant.
+Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [merchant review guide](https://s-ftf.github.io/ARRRmada/listing_review.html). The guide link in a form PR loads the proposed listing into an optional AI prompt with the current sections and tags. You can also enter a public PR number, PR link or pasted merchant JSON. The PR is attributed to the owner of the Worker’s GitHub token. Anyone can propose an edit, including a new destination for an existing merchant.
 
 1. Confirm the business, website, redirects and ARRR payment method. Independently verify any destination change with the business. A working URL alone does not establish payment acceptance.
 2. Inspect the diff. Each submission should change one record at `_data/merchants/<id>.json` and optionally one WebP in `assets/img/merchants/`. Review the image, wording and tag order. Keep the merchant ID and historical `legacy_tags`.

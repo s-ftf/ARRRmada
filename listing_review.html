@@ -32,14 +32,14 @@ script: review
   <article class="review-guide">
     <section id="submission">
       <h2><span>01</span> Merchant submission</h2>
-      <p>The submitter fills out <a href="{{ '/listing_tool.html' | relative_url }}">List a merchant</a> with the business name, website, description, ARRR payment instructions, image and subsections. For an existing listing, they start with <strong>Suggest an edit</strong> in the <a href="{{ '/' | relative_url }}">directory</a>.</p>
-      <p>The browser resizes new images to WebP. A <a href="{{ site.repo }}/tree/main/worker">Cloudflare Worker</a> receives the form, checks Turnstile, validates the fields and image, and checks for duplicate URLs or stale edits. It opens a public GitHub pull request (PR) and returns the link to the submitter. The directory stays unchanged until a maintainer merges the PR.</p>
+      <p>Anyone can fill out the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> with a business name, website, description, ARRR payment instructions, image and subsections. For an existing listing, they start with <strong>Suggest an edit</strong> in the <a href="{{ '/' | relative_url }}">directory</a>.</p>
+      <p>The browser resizes new images to WebP. A <a href="{{ site.repo }}/tree/main/worker">Cloudflare Worker</a> verifies the Turnstile challenge, validates the listing and checks for duplicate URLs or outdated edits. It creates a branch, opens a public GitHub pull request (PR) and returns the link to the submitter. The directory updates only after a maintainer merges the PR.</p>
     </section>
 
     <section id="notification">
       <h2><span>02</span> GitHub notification</h2>
       <p>GitHub alerts maintainers who watch pull requests. On the <a href="{{ site.repo }}">repository</a>, choose <strong>Watch → Custom → Pull requests</strong> and save. Open the PR from your <a href="https://github.com/notifications">notifications</a> or find <strong>Add merchant</strong> or <strong>Update merchant</strong> in the <a href="{{ site.repo }}/pulls">PR list</a>.</p>
-      <p>GitHub shows the owner of the Worker’s token as the author. Anyone can use the form, so verify the business independently, especially when a link changes.</p>
+      <p>GitHub shows the owner of the Worker’s token as the author. Verify the business independently, especially when a link changes. If the Worker uses your token, check the PR list even when you receive no alert.</p>
     </section>
 
     <section id="review">
@@ -61,11 +61,11 @@ script: review
 
       <div class="prompt-box" id="prompt" data-repo="{{ site.repo | escape }}">
         <h3>AI review prompt</h3>
-        <p>Load a public PR to add the proposed record and file links. Check the text for sensitive details, then copy it into a web-enabled agent. This page only reads from GitHub. It never visits the merchant or sends data to an AI service.</p>
+        <p>The guide link in a form PR loads that proposal here. You can also enter a public PR below. Check the text for sensitive details, then copy it into a web-enabled agent. This page reads from GitHub without visiting the merchant or sending anything to an AI service.</p>
         <form id="pr-form" hidden>
           <label for="pr-reference">Pull request number or URL</label>
           <div class="pr-lookup">
-            <input type="text" id="pr-reference" placeholder="42 or {{ site.repo | escape }}/pull/42" autocomplete="off" spellcheck="false" required>
+            <input type="text" id="pr-reference" placeholder="e.g. 42" autocomplete="off" spellcheck="false" required>
             <button class="button secondary" id="load-pr" type="submit">Load PR</button>
           </div>
           <details id="manual-entry">

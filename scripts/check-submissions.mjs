@@ -140,7 +140,7 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.match(ref.ref, /^refs\/heads\/listing\/[0-9a-f]{24}$/);
   assert.equal(pr.head, ref.ref.slice('refs/heads/'.length));
   assert.equal(pr.base, 'main');
-  assert.ok(pr.body.includes('(' + site + '/listing_review.html)'));
+  assert.ok(pr.body.includes('(' + site + '/listing_review.html?branch=' + encodeURIComponent(pr.head) + ')'));
 });
 
 test('edits preserve identity, image and history, and remove obsolete confirmations', async t => {

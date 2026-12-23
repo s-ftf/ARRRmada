@@ -106,9 +106,11 @@ export async function proposeListing(env, {record, original, image}) {
     }
   }
 
+  // The branch is known before GitHub assigns the PR number.
+  const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
   const body = [
     'Public submission from the merchant form. The submitter’s identity is unverified.',
-    '', 'Review before merging · [Maintainer guide and AI prompt](' + env.SITE_URL + '/listing_review.html)', '',
+    '', 'Review before merging · [Maintainer guide and AI prompt](' + guide + ')', '',
     '- [ ] Verify the merchant and independently confirm any destination change.',
     '- [ ] Check the website and how customers can pay with ARRR.',
     '- [ ] Review the image, description and subsection order.',
