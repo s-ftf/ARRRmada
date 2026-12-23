@@ -1,0 +1,237 @@
+---
+layout: page
+title: Transfer ARRRmada
+description: Set up an independent ARRRmada fork or transfer ownership, publish on GitHub Pages and connect Cloudflare Turnstile, Workers and GitHub sign-in.
+style: review
+script: transfer
+---
+<header class="review-head">
+  <div class="wrap">
+    <div class="eyebrow">Maintainer guide</div>
+    <h1>Transfer ARRRmada</h1>
+    <p>Set up a fork or move the directory to a new owner. Publish the site, deploy the Worker and check both submission forms.</p>
+  </div>
+</header>
+
+{% capture transfer_steps %}
+      <li><a href="#repository">Fork or transfer</a></li>
+      <li><a href="#settings">Set public values</a></li>
+      <li><a href="#pages">Publish the site</a></li>
+      <li><a href="#credentials">Create credentials</a></li>
+      <li><a href="#worker">Deploy the Worker</a></li>
+      <li><a href="#verify">Test both forms</a></li>
+      <li><a href="#handoff">Domain and handoff</a></li>
+{% endcapture %}
+<div class="wrap review-layout transfer">
+  <nav class="review-nav" aria-label="Transfer steps">
+    <ol>
+      {{ transfer_steps }}
+    </ol>
+    <a class="button secondary" href="{{ site.repo }}">
+      <img alt="" src="{{ '/assets/img/icons/github.svg' | relative_url }}" width="17" height="17">
+      Source repository
+    </a>
+    <a class="prompt-jump" href="#prompt">AI setup prompt</a>
+  </nav>
+
+  <article class="review-guide">
+    <div class="prompt-box" id="prompt">
+      <h2>AI setup prompt</h2>
+      <p>Copy this into an assistant that can read the web and your repository. It will ask whether to work through the setup with your tools or walk you through each screen. Keep passwords, keys and tokens out of the chat.</p>
+      {% capture template %}{% include transfer-prompt.txt %}{% endcapture %}
+      <textarea id="setup-prompt" aria-label="AI setup prompt" readonly rows="6" spellcheck="false">{{ template | strip | escape }}</textarea>
+      <div class="prompt-actions">
+        <button type="button" id="copy-prompt" class="button" data-copy="setup-prompt" hidden>Copy prompt</button>
+        <a href="#settings">Personalize the examples ↓</a>
+        <span id="copy-status" role="status"></span>
+      </div>
+      <noscript>Select and copy the prompt above. Replace the example values in the guide with your own.</noscript>
+    </div>
+
+    <details class="transfer-index">
+      <summary>Jump to a step</summary>
+      <ol>{{ transfer_steps }}</ol>
+    </details>
+
+    <section id="repository">
+      <h2><span>01</span> Fork or transfer</h2>
+      <p>GitHub Pages publishes the directory. A Cloudflare Worker checks submissions and opens pull requests in your repository. Maintainers review and merge them on GitHub. You need a repository administrator and someone who can manage Workers and Turnstile in the destination Cloudflare account.</p>
+      <h3>For an independent copy</h3>
+      <p>Open <a href="{{ site.repo }}/fork">Fork this repository</a>. Choose the destination owner and repository name, copy the default branch and select <strong>Create fork</strong>. Make all subsequent changes in your fork. When opening a configuration PR, check that its base repository is your fork. Leave the original site and credentials alone. See <a href="https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo">GitHub’s fork guide</a>.</p>
+      <h3>For an ownership transfer</h3>
+      <p>The destination cannot already have a repository with that name or a fork in the same network. Agree on a handoff window and record the public configuration. GitHub keeps issues, pull requests, secrets, webhooks and deploy keys with the repository. The old Pages URL won’t redirect. See <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository">GitHub’s transfer instructions</a>.</p>
+      <ol>
+        <li><strong>Before the move</strong>, pause submissions. Clear both submission settings shown in step 2, publish and confirm the forms are disabled. Stop new writes at the source Worker by removing its dedicated <code>GITHUB_TOKEN</code> binding.</li>
+        <li>Disable <strong>Deploy submission Worker</strong> under Actions. Revoke the old Worker’s dedicated deployment token in Cloudflare and remove its two repository secrets listed in step 5. Audit any other secrets, deploy keys, webhooks and installed apps before transferring control.</li>
+        <li>Open <strong>Settings → General → Danger Zone → Transfer ownership</strong>. Enter the new owner, follow the prompts and have the recipient accept if prompted.</li>
+        <li>Update local Git remotes and check collaborators. Keep deployment paused until the new owner has reviewed the code and supplied their own credentials.</li>
+      </ol>
+      <div class="safety-note"><strong>Want a read-only mirror?</strong> Complete steps 1–3 with both submission settings empty. The directory works without a Worker, Turnstile, a token or OAuth.</div>
+    </section>
+
+    <section id="settings">
+      <h2><span>02</span> Set public values</h2>
+      <p>Use the final HTTPS address visitors will see. A project site usually includes the repository name in the path. A site at the root of a domain uses an empty base path. Keep the exact capitalization of the published path.</p>
+      <form id="transfer-values" class="prompt-box" autocomplete="off" hidden>
+        <h3>Your destination</h3>
+        <p>Enter public names only. This page updates the examples and the AI prompt in your browser. It makes no account changes.</p>
+        <label for="destination-repo">GitHub owner/repository</label>
+        <input id="destination-repo" required placeholder="example-org/ARRRmada" spellcheck="false">
+        <label for="destination-site">Site URL <small>Optional · defaults to GitHub Pages</small></label>
+        <input id="destination-site" type="url" placeholder="https://example-org.github.io/ARRRmada" spellcheck="false">
+        <label for="destination-worker">Worker URL <small>Optional · add after deployment</small></label>
+        <input id="destination-worker" type="url" placeholder="https://arrrmada-submit.example-team.workers.dev" spellcheck="false">
+        <div class="prompt-actions">
+          <button class="button secondary" type="submit">Update examples</button>
+          <button type="reset">Reset</button>
+          <a href="#prompt">Back to prompt ↑</a>
+        </div>
+        <p id="values-status" role="status">Showing example values. Replace example-org and example-team before deploying.</p>
+      </form>
+      <h3>Start with submissions off</h3>
+      <p>Edit these lines in your copy of <a href="{{ site.repo }}/blob/main/_config.yml"><code>_config.yml</code></a>. Keep the other settings, including the exclusions for <code>worker</code> and <code>scripts</code>. Remove the previous operator’s endpoint and site key before publishing.</p>
+      <pre><code>url: "<span data-value="origin">https://example-org.github.io</span>"
+baseurl: "<span data-value="base">/ARRRmada</span>"
+repo: "https://github.com/<span data-value="repo">example-org/ARRRmada</span>"
+submission_url: ""
+turnstile_site_key: ""</code></pre>
+      <p>Search the fork for the previous owner, Pages address and Worker hostname. Update operational links in the README and setup notes. Keep credits, license notices and historical source links intact. Remove any inherited <code>CNAME</code> for a domain you don’t control.</p>
+    </section>
+
+    <section id="pages">
+      <h2><span>03</span> Publish on GitHub Pages</h2>
+      <ol>
+        <li>Use a public repository with <code>main</code> as its default branch. Under <strong>Settings → General → Features</strong>, enable Issues for the directory’s reporting links. In <strong>Actions</strong>, review the workflows and enable Actions if prompted. The <a href="{{ site.repo }}/blob/main/.github/workflows/check.yml">Check directory workflow</a> only needs read access. Keep the deployment workflow disabled for a read-only mirror.</li>
+        <li>Commit the public settings to your destination’s <code>main</code> through your usual review process. Under <strong>Settings → Pages → Build and deployment</strong>, choose <strong>Deploy from a branch</strong>, <strong>main</strong> and <strong>/(root)</strong>. Save and wait for the Pages deployment in Actions. See <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site">GitHub Pages publishing settings</a>.</li>
+        <li>Open <code data-value="site">https://example-org.github.io/ARRRmada</code> and check that styles, images and repository links work. Open <code>merchants.json</code>, <code>tags.json</code>, <code>categories.json</code> and <code>maintenance.json</code> under that address. Each must return JSON directly.</li>
+        <li>Compare <code>revision</code> in <code>maintenance.json</code> with the latest full commit ID on <code>main</code>. They must match for maintenance writes. A local Jekyll build stamps <code>local</code> and is preview-only.</li>
+      </ol>
+      <p>Give maintainers write access. Use <strong>Settings → Rules → Rulesets</strong> to protect <code>main</code> with reviewed PRs and require the directory check once it has run. Allow the Worker’s GitHub account to create <code>listing/</code> and <code>maintenance/</code> branches. Arrange a second reviewer if the token owner also reviews submissions.</p>
+    </section>
+
+    <section id="credentials">
+      <h2><span>04</span> Create credentials</h2>
+      <p>Use the destination project’s accounts. Save private values in a password manager until you enter them directly in Cloudflare in step 5. Keep them out of commits, PRs, support messages and screenshots.</p>
+      <h3>Cloudflare Turnstile for public submissions</h3>
+      <ol>
+        <li>Open <a href="https://dash.cloudflare.com/?to=/:account/turnstile">Turnstile</a> in the destination account and select <strong>Add widget</strong>. Give it a recognizable name such as <strong>ARRRmada listings</strong>.</li>
+        <li>Add the site hostname <code data-value="hostname">example-org.github.io</code> without the scheme, port or path. Choose <strong>Managed</strong>, leave pre-clearance off and create the widget.</li>
+        <li>Save the <strong>site key</strong> for the public form and the matching <strong>secret key</strong> for <code>TURNSTILE_SECRET</code>. See <a href="https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/">Turnstile widget setup</a>.</li>
+      </ol>
+      <h3>GitHub token for opening pull requests</h3>
+      <ol>
+        <li>Use the personal repository owner’s account, or an organization member with write access for an organization repository. An outside collaborator cannot issue this fine-grained token. Under <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>, <a href="https://github.com/settings/personal-access-tokens/new">generate a new token</a>. Name it, set an expiration and schedule rotation.</li>
+        <li>Set <strong>Resource owner</strong> to <code data-value="owner">example-org</code>. Choose <strong>Only select repositories</strong> and select only <code data-value="repo">example-org/ARRRmada</code>.</li>
+        <li>Under repository permissions, give <strong>Contents</strong> and <strong>Pull requests</strong> read and write access. Leave Metadata at read and other permissions at their defaults. Generate the token, save it as <code>GITHUB_TOKEN</code> and obtain organization approval if required. See <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">GitHub’s token guide</a>.</li>
+      </ol>
+      <p>GitHub attributes form PRs to the token owner. Save this token in Cloudflare only. The deployment workflow has read-only repository permissions. Leave <strong>Allow GitHub Actions to create and approve pull requests</strong> off.</p>
+      <h3>GitHub OAuth for maintainer sign-in</h3>
+      <ol>
+        <li>In the destination organization or account, open <strong>Settings → Developer settings → OAuth Apps → New OAuth App</strong>. Register a dedicated app called <strong>ARRRmada maintenance</strong>. Leave device flow off. See <a href="https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app">GitHub’s OAuth setup</a>.</li>
+        <li>Enter these exact URLs. Use the callback as the <strong>Redirect URI</strong> and leave wildcard matching off. The callback returns to the published maintenance page.</li>
+      </ol>
+      <dl class="decisions">
+        <div><dt>Homepage URL</dt><dd><code><span data-value="site">https://example-org.github.io/ARRRmada</span>/</code></dd></div>
+        <div><dt>Authorization callback URL</dt><dd><code><span data-value="site">https://example-org.github.io/ARRRmada</span>/maintenance.html</code></dd></div>
+      </dl>
+      <p>Select <strong>Register application</strong>. Copy the client ID and generate a new client secret. Save them for <code>MAINTENANCE_CLIENT_ID</code> and <code>MAINTENANCE_CLIENT_SECRET</code>. The Worker uses OAuth to identify the signed-in maintainer and separately checks their repository write access. The app requests no extra scopes.</p>
+    </section>
+
+    <section id="worker">
+      <h2><span>05</span> Deploy the Cloudflare Worker</h2>
+      <h3>Create the Worker first</h3>
+      <p>In the destination Cloudflare account, open <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">Workers &amp; Pages</a>. Choose <strong>Create application</strong> and start with a simple Worker such as <strong>Hello World</strong>. Name it <code data-value="workerName">arrrmada-submit</code> and deploy it. If the name is taken, choose an unused name.</p>
+      <div class="safety-note"><strong>GitHub Actions deploys the code.</strong> Leave Cloudflare’s built-in Git connection disconnected. This setup needs neither the Cloudflare Workers and Pages GitHub App nor an account-wide deployment token. The dedicated OAuth app in step 4 handles maintainer sign-in.</div>
+      <p>Choose a <a href="https://developers.cloudflare.com/workers/configuration/routing/workers-dev/">workers.dev subdomain</a> if prompted. Keep the production address enabled. Copy it from <strong>Settings → Domains &amp; Routes</strong> and add it to <a href="#settings">your destination</a> above to update the Worker name and endpoints.</p>
+
+      <h3>Give GitHub Actions deployment access</h3>
+      <ol>
+        <li>Open the Worker’s <strong>Settings → Builds → API token for external CI/CD</strong>. Create a token with <strong>Individual Workers Editor</strong> access scoped only to <code data-value="workerName">arrrmada-submit</code>. If you use the account token dashboard, choose the same <a href="https://developers.cloudflare.com/workers/authorization/workers/">individual Worker scope and Editor role</a>. Set a renewal reminder.</li>
+        <li>Copy the <a href="https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/">Cloudflare account ID</a> from the Workers &amp; Pages overview. The zone ID is a different value.</li>
+        <li>In <code data-value="repo">example-org/ARRRmada</code> on GitHub, open <strong>Settings → Secrets and variables → Actions → Secrets</strong>. Choose <strong>New repository secret</strong> for each row below and save each value. See <a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets">GitHub Actions secrets</a>.</li>
+      </ol>
+      <dl class="decisions secret-list">
+        <div><dt><code>CLOUDFLARE_API_TOKEN</code></dt><dd>Deployment token scoped to this Worker</dd></div>
+        <div><dt><code>CLOUDFLARE_ACCOUNT_ID</code></dt><dd>Account ID for the Worker’s owner</dd></div>
+      </dl>
+      <div class="safety-note"><strong>Keep the two tokens separate.</strong> GitHub Actions uses the Cloudflare token to deploy the Worker. The Worker uses the GitHub token from step 4 to open pull requests.</div>
+
+      <h3>Point the Worker at your repository</h3>
+      <p>In <a href="{{ site.repo }}/blob/main/worker/wrangler.jsonc"><code>worker/wrangler.jsonc</code></a>, update <code>name</code> and <code>vars</code> as shown. Keep <code>SITE_URL</code> free of a trailing slash. Include the site’s base path here, even though Turnstile only uses the hostname.</p>
+      <pre><code>"name": "<span data-value="workerName">arrrmada-submit</span>",
+"vars": {
+  "SITE_URL": "<span data-value="site">https://example-org.github.io/ARRRmada</span>",
+  "REPOSITORY": "<span data-value="repo">example-org/ARRRmada</span>",
+  "BASE_BRANCH": "main"
+}</code></pre>
+      <p>Keep the existing <code>index.mjs</code> entry point, compatibility settings, <code>workers_dev: true</code>, <code>preview_urls: false</code> and <code>SUBMISSIONS</code> rate limit. It allows five attempts per IP per minute per Cloudflare location. Choose another unused positive integer string if <code>77101</code> already serves a different <a href="https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/">rate limit</a> in your account.</p>
+      <p>Review the <a href="{{ site.repo }}/blob/main/.github/workflows/deploy-worker.yml">deployment workflow</a>, the Worker code, <code>assets/js/maintenance-model.js</code> and the configuration before deploying. If you changed the Worker name, update the workflow’s descriptive labels and concurrency group for clarity. Wrangler selects the actual target from <code>name</code>.</p>
+
+      <h3>Enter the runtime secrets</h3>
+      <p>Open the new Worker’s <strong>Settings → Runtime variables and secrets → Add variable</strong>. Select <strong>Production</strong>, leave <strong>Previews</strong> unchecked and check <strong>Secret</strong> on every row before entering its value. GitHub Actions only needs the two deployment settings above.</p>
+      <dl class="decisions secret-list">
+        <div><dt><code>GITHUB_TOKEN</code></dt><dd>Fine-grained GitHub token</dd></div>
+        <div><dt><code>TURNSTILE_SECRET</code></dt><dd>Turnstile secret key</dd></div>
+        <div><dt><code>MAINTENANCE_CLIENT_ID</code></dt><dd>GitHub OAuth app client ID</dd></div>
+        <div><dt><code>MAINTENANCE_CLIENT_SECRET</code></dt><dd>GitHub OAuth app client secret</dd></div>
+      </dl>
+      <p>Deploy the variables and confirm all four rows show <strong>Value encrypted</strong>. Only the client ID is returned to the browser to start sign-in. See <a href="https://developers.cloudflare.com/workers/configuration/secrets/">Cloudflare’s runtime secret instructions</a>.</p>
+
+      <h3>Run the first deployment</h3>
+      <p>Enable <strong>Deploy submission Worker</strong> in Actions. Merge the Wrangler changes into the destination’s <code>main</code>. The workflow runs both submission test suites and deploys the Worker with the pinned Wrangler version. If the settings are already on <code>main</code>, select <strong>Deploy submission Worker → Run workflow → main → Run workflow</strong>. See <a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow">manual workflow runs</a>.</p>
+      <p>Confirm the run succeeded. In Cloudflare, check the three public variables above, the <code>SUBMISSIONS</code> rate limiter and the four encrypted secrets. Future pushes to <code>main</code> deploy when Worker modules, Wrangler settings, the shared maintenance model or the deployment workflow change. Merchant records and page edits only need a Pages rebuild.</p>
+    </section>
+
+    <section id="verify">
+      <h2><span>06</span> Test both forms</h2>
+      <p>Replace the example addresses first. From a terminal, check both endpoints without submitting any data. Each should return <code>204</code> with <code>Access-Control-Allow-Origin</code> set to <code data-value="origin">https://example-org.github.io</code>. This checks routing and the allowed origin. The forms below test the credentials.</p>
+      <pre><code>curl -i -X OPTIONS '<span data-value="worker">https://arrrmada-submit.example-team.workers.dev</span>/api/submit' \
+  -H 'Origin: <span data-value="origin">https://example-org.github.io</span>' \
+  -H 'Access-Control-Request-Method: POST'
+
+curl -i -X OPTIONS '<span data-value="worker">https://arrrmada-submit.example-team.workers.dev</span>/api/submit/maintenance' \
+  -H 'Origin: <span data-value="origin">https://example-org.github.io</span>' \
+  -H 'Access-Control-Request-Method: POST'</code></pre>
+      <p>Check the sign-in settings without opening a PR. Expect a public <code>clientId</code> and a <code>redirect</code> of <code><span data-value="site">https://example-org.github.io/ARRRmada</span>/maintenance.html</code>. Compare both with the OAuth app from step 4.</p>
+      <pre><code>curl -i '<span data-value="worker">https://arrrmada-submit.example-team.workers.dev</span>/api/submit/maintenance' \
+  -H 'Origin: <span data-value="origin">https://example-org.github.io</span>' \
+  -H 'Content-Type: application/json' \
+  --data '{"start":true}'</code></pre>
+      <p>In <code>_config.yml</code>, replace the two empty settings with the production endpoint and the <strong>public site key</strong> from step 4. The maintenance form automatically appends <code>/maintenance</code>. Merge, wait for Pages and check the revision again.</p>
+      <pre><code>submission_url: "<span data-value="worker">https://arrrmada-submit.example-team.workers.dev</span>/api/submit"
+turnstile_site_key: "REPLACE_WITH_PUBLIC_SITE_KEY"</code></pre>
+      <p>The following tests create public pull requests. Agree on a test window with the repository owner first. Use only data you can leave in the public PR history.</p>
+      <ol>
+        <li><strong>Merchant submission.</strong> On your published site choose <strong>List a merchant</strong>. Use clearly labeled test data, a unique example URL and an image safe to publish. Complete Turnstile and submit. Check that the PR targets your repository’s <code>main</code>, contains one new merchant JSON and WebP, and links to your review guide.</li>
+        <li><strong>Maintenance.</strong> Open <code>maintenance.html</code> on your site. Add a test category, then add a tag to that category. For each action, enter a different <strong>Pull request note</strong> and choose <strong>Add to proposal</strong>. Choose <strong>Create pull request</strong> and sign in with a GitHub account that has write access. Check that one PR contains both actions, their notes and the verified login. Keep notes and review decisions in GitHub and check that they stay out of the directory files.</li>
+        <li><strong>Clean up.</strong> Check that CI ran on both PRs. Close them without merging and delete their proposal branches. Use the <a href="{{ '/listing_review.html' | relative_url }}">merchant review guide</a> for real submissions.</li>
+      </ol>
+      <h3>If a test fails</h3>
+      <ul class="review-list">
+        <li><strong>Deployment fails.</strong> Check that the workflow ran on <code>main</code>, both Actions secrets belong to the same account and the token covers the exact Worker name in Wrangler.</li>
+        <li><strong>Unexpected response.</strong> A GET to the Worker root normally returns 404. If it says “Hello World!”, the starter code is still active. Check the Actions deployment. For an origin error, compare the scheme and hostname with the published site. The origin omits the site path.</li>
+        <li><strong>Turnstile failure.</strong> Check the hostname and matching widget keys. Reload for a fresh challenge.</li>
+        <li><strong>Sign-in or stale data.</strong> Compare the OAuth callback, <code>SITE_URL</code> and live maintenance page. Check write access and wait for the latest Pages revision before reloading.</li>
+        <li><strong>PR creation fails.</strong> Check the four runtime names, token expiration, organization approval, branch rules and public JSON exports. For a rate limit, wait a minute. See the <a href="{{ site.repo }}/blob/main/worker/README.md">Worker troubleshooting guide</a>.</li>
+      </ul>
+    </section>
+
+    <section id="handoff">
+      <h2><span>07</span> Domain and handoff</h2>
+      <h3>Optional custom domain</h3>
+      <p>You can keep the Worker on its separate <code>workers.dev</code> address. To move the website, first verify control of the domain and save the current DNS records. Add the domain under <strong>Settings → Pages</strong>, configure the DNS records in <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site">GitHub’s custom domain guide</a> and confirm HTTPS works. Enable <strong>Enforce HTTPS</strong> when available.</p>
+      <p>Pause submissions while switching. Enter the final site URL in <a href="#settings">step 2</a> and update the examples. Apply the resulting <code>url</code>, <code>baseurl</code> and <code>SITE_URL</code>. Add the hostname in Turnstile and update the OAuth homepage and callback from step 4. For a site at the domain root, the base path is empty and the callback ends in <code>/maintenance.html</code>.</p>
+      <p>To serve the API on that same domain, use a <a href="https://developers.cloudflare.com/workers/configuration/routing/routes/">Cloudflare-proxied hostname</a> and configure both routes in the Cloudflare dashboard before switching over. If Wrangler needs to change routes, use a separate authorized deployment with <a href="https://developers.cloudflare.com/workers/authorization/workers/">Workers Routes Write</a> for this zone. Keep routine Actions deployments scoped to the single Worker. Set <code>submission_url: "/api/submit"</code>. In Wrangler replace the existing <code>workers_dev</code> setting and add both routes, substituting your hostname and zone.</p>
+      <p>The example below uses <code>arrrmada.com</code> until you enter a custom domain. For a subdomain, set <code>zone_name</code> to the parent zone shown in Cloudflare.</p>
+      <pre><code>"workers_dev": false,
+"routes": [
+  {"pattern": "<span data-value="routeHost">arrrmada.com</span>/api/submit", "zone_name": "<span data-value="routeZone">arrrmada.com</span>"},
+  {"pattern": "<span data-value="routeHost">arrrmada.com</span>/api/submit/maintenance", "zone_name": "<span data-value="routeZone">arrrmada.com</span>"}
+]</code></pre>
+      <p>Deploy both changes. Repeat the checks in step 6 with the final domain for the API and origin. Keep <code>submission_url: "/api/submit"</code> for same-domain routes. If the site or forms fail, disable submissions and restore the previous working DNS, public settings, widget hostnames, callback and Worker deployment as needed.</p>
+      <h3>Finish the handoff</h3>
+      <p>Record the GitHub and Cloudflare owners, reviewers and recovery contacts. Track two separate renewal dates. Update the GitHub token in the Worker’s <code>GITHUB_TOKEN</code> secret and the Cloudflare deployment token in GitHub’s <code>CLOUDFLARE_API_TOKEN</code> secret. After both forms pass, retire any remaining obsolete deployments and credentials from an ownership transfer. Leave the source project alone for an independent fork.</p>
+      <p class="review-docs"><a href="#prompt">Back to the AI prompt ↑</a> · <a href="{{ site.repo }}/blob/main/README.md">Repository documentation</a></p>
+    </section>
+  </article>
+</div>

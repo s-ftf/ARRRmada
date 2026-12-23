@@ -46,6 +46,8 @@ The form creates a General tag for each new category. Removing a category moves 
 
 ## How the demo is deployed
 
+For a new fork or a change of owner, follow [Transfer ARRRmada](https://s-ftf.github.io/ARRRmada/transfer.html). Enter your destination repository and public URLs to personalize the setup prompt, configuration examples and verification commands.
+
 GitHub Pages publishes the Jekyll site from `main`. The public listing form uses Cloudflare Turnstile. The maintenance form uses GitHub sign-in and checks repository write access. Both forms send proposals to the same Cloudflare Worker, which opens pull requests for review. Merging a PR publishes the directory changes.
 
 The [GitHub Actions workflow](.github/workflows/deploy-worker.yml) tests and deploys `arrrmada-submit` when the Worker code, its configuration, the shared maintenance logic or the workflow changes on `main`. Its deployment token is limited to that Worker. Routine directory edits only require the Pages build.

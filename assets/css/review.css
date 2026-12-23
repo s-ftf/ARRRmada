@@ -153,3 +153,52 @@
   .pr-lookup input, #merchant-json { font-size: 16px; }
   .prompt-actions { gap: 8px; }
 }
+
+/* Transfer guide */
+.transfer #prompt { margin: 0 0 38px; }
+.transfer .prompt-box h2 { font-size: 24px; }
+.transfer .prompt-box textarea { margin-top: 18px; }
+.transfer .prompt-box label { margin-top: 16px; }
+.transfer .prompt-box input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  color: var(--ink);
+  border: 1px solid #4b5046;
+  border-radius: 4px;
+  background: var(--bg);
+  outline-offset: 2px;
+}
+.transfer .prompt-box small { margin-left: 4px; font-size: 13px; color: var(--muted); font-weight: 400; }
+.transfer .prompt-box input::placeholder { color: var(--muted); }
+.transfer .prompt-box button[type=reset] { padding: 8px; color: var(--gold); }
+.transfer pre {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 16px 18px;
+  white-space: pre-wrap;
+  font: 15px/1.6 var(--mono);
+}
+.transfer [data-value] { color: #e5cb85; }
+.transfer .decisions dt { color: var(--ink); }
+.transfer .decisions div { column-gap: 20px; }
+@media (min-width: 601px) {
+  .transfer .secret-list div { grid-template-columns: 230px minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .transfer .prompt-box input { font-size: 16px; }
+  .transfer .prompt-box small { display: block; margin: 0; }
+  .transfer pre { padding: 12px; }
+}
+@media (max-height: 480px) {
+  .review-nav { position: static; }
+}
+.transfer-index { display: none; }
+@media (max-width: 900px) {
+  .transfer-index { display: block; margin-bottom: 28px; }
+  .transfer-index summary { color: var(--gold); }
+  .transfer-index summary::before { content: "+ "; font-family: var(--mono); }
+  .transfer-index[open] summary::before { content: "− "; }
+}

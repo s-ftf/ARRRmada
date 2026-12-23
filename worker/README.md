@@ -1,5 +1,7 @@
 # Merchant submissions and directory maintenance
 
+For a new fork or a change of owner, use [Transfer ARRRmada](https://s-ftf.github.io/ARRRmada/transfer.html) to generate examples for your own repository, site and Worker. The settings below describe the current demo.
+
 The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudflare Worker, `arrrmada-submit`, for both forms.
 
 | Form | Worker endpoint | Who can submit |

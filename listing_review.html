@@ -85,7 +85,7 @@ script: review
         </div>
         <textarea id="review-prompt" readonly rows="10" spellcheck="false">{{ template | strip | escape }}</textarea>
         <div class="prompt-actions">
-          <button type="button" id="copy-prompt" class="button" hidden>
+          <button type="button" id="copy-prompt" class="button" data-copy="review-prompt" data-template-message="Template copied. Add the PR link and JSON." hidden>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/><path d="M13 4V2.5H2.5V13H4"/></svg>
             <span>Copy template</span>
           </button>

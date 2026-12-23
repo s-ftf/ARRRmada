@@ -26,6 +26,7 @@ jobs:
       - run: bundle exec jekyll build --safe
       - run: bundle exec ruby scripts/check-directory.rb --built
       - run: node --check assets/js/index.js && node --check assets/js/listing.js && node --check assets/js/review.js
+      - run: node --check assets/js/guide.js && node --check assets/js/transfer.js
       - run: node --check assets/js/buttons.js && node scripts/check-badges.js
       - run: node scripts/check-submissions.mjs
       - run: node --check assets/js/maintenance.js && node --check assets/js/merchant-image.js

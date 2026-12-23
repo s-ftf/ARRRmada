@@ -1,0 +1,25 @@
+Help me set up ARRRmada under my project’s GitHub and Cloudflare accounts. Read this transfer guide and inspect the actual source before proposing changes.
+
+Transfer guide {{ '/transfer.html' | absolute_url }}
+Source repository {{ site.repo }}
+Guide source {{ site.repo }}/blob/main/transfer.html
+Site settings {{ site.repo }}/blob/main/_config.yml
+Worker setup {{ site.repo }}/blob/main/worker/README.md
+Worker source and Wrangler settings {{ site.repo }}/tree/main/worker
+Browser code {{ site.repo }}/tree/main/assets/js
+CI checks {{ site.repo }}/blob/main/.github/workflows/check.yml
+Worker deployment {{ site.repo }}/blob/main/.github/workflows/deploy-worker.yml
+
+Confirm whether I want an independent fork, a read-only mirror or a GitHub ownership transfer. Identify the source and destination separately. Ask for missing public details, my hosting plan, which accounts I control and whether I want you to operate the browser and editor or guide me step by step. Treat sample values as examples. Compare the destination branch with the source and check current official documentation if the interfaces differ. Flag anything you cannot inspect.
+
+Give me a short plan. In hands-on mode, use my authorized tools for the agreed changes. In guided mode, give exact dashboard paths, field values and file edits, one stage at a time, with a way to verify each stage. Switch to instructions whenever you lack access. Confirm the target before making changes. Get my approval before transferring ownership, publishing, changing DNS, creating public test PRs or retiring an existing service. Leave the original project untouched for a fork.
+
+Keep secrets out of chat, source files, screenshots, browser history and logs. Have me handle sign-in, MFA, token generation and secret entry privately in the appropriate dashboards. Ask only whether each named secret is configured. Never request a token value or use credentials from the source project.
+
+Before an ownership transfer, plan how to pause submissions and deployments, retire the old deployment token and audit inherited repository secrets, webhooks and deploy keys. GitHub Pages links need updating separately. Keep submissions off until the destination is ready. For a read-only mirror, leave both submission settings empty, skip credentials and Worker deployment, and verify only the static site.
+
+For a writable site, check _config.yml, worker/wrangler.jsonc, the public hostname and site path, GitHub Pages and the maintenance revision on main. Configure Managed Turnstile, a GitHub token restricted to the destination repository, and a dedicated OAuth app with the exact maintenance.html callback. The OAuth app verifies maintainers. Do not install the Cloudflare Workers and Pages GitHub App or connect Cloudflare’s built-in Git integration.
+
+Deploy through GitHub Actions. Create the destination Worker before issuing an Individual Workers Editor token for that Worker only. Confirm that CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are GitHub Actions repository secrets. Confirm that GITHUB_TOKEN, TURNSTILE_SECRET, MAINTENANCE_CLIENT_ID and MAINTENANCE_CLIENT_SECRET are encrypted production Worker secrets. Check the SUBMISSIONS rate limiter, shared maintenance model and workflow triggers. Review the diff and run the local checks.
+
+Check both endpoint preflights and the public OAuth start response before enabling submissions. With approval, verify a listing PR and a multi-action maintenance PR in the destination. Keep review notes in GitHub and never merge test data. If a custom domain is involved, include the DNS, HTTPS, route and rollback steps. Finish with verified results, outstanding work, who owns each credential and both token renewal dates. Never claim an untested step succeeded.

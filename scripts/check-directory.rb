@@ -155,5 +155,24 @@ if ARGV.include?("--built")
   check(panel && panel.scan(/data-tag="(\d+)"/).flatten.map(&:to_i).sort == ids.sort, "show each tag once in the index")
   cards = page.scan(/<article class="merchant" id="([^"]+)"/).flatten
   check(cards.sort == merchants.keys.sort, "render each merchant exactly once")
+
+  @file = "_site/transfer.html"
+  transfer = File.read(@file)
+  setup_prompt = CGI.unescapeHTML(transfer[/<textarea id="setup-prompt"[^>]*>(.*?)<\/textarea>/m, 1].to_s)
+  # Deployment credentials and runtime secrets belong to different accounts.
+  # Compare the two tables separately so moving a value to the wrong one fails CI.
+  workflow = File.read(".github/workflows/deploy-worker.yml")
+  deployment = workflow.scan(/secrets\.([A-Z_0-9]+)/).flatten.uniq.sort
+  worker = Dir["worker/*.mjs"].map { |path| File.read(path) }.join("\n")
+  bindings = worker.scan(/\benv\.([A-Z_0-9]+)/).flatten.uniq
+  runtime = (bindings - %w[SITE_URL REPOSITORY BASE_BRANCH SUBMISSIONS]).sort
+  tables = transfer.scan(/<dl class="decisions secret-list">(.*?)<\/dl>/m).flatten.map do |table|
+    table.scan(/<dt><code>([A-Z_0-9]+)<\/code><\/dt>/).flatten.sort
+  end
+  check(tables == [deployment, runtime], "sync the GitHub Actions and Worker secret tables with the code")
+  (deployment + runtime).each do |key|
+    check(setup_prompt.include?(key), "missing #{key} in the transfer setup prompt")
+  end
+  check(setup_prompt.include?("/.github/workflows/deploy-worker.yml"), "link the deployment workflow in the setup prompt")
 end
 puts "Checked #{merchants.size} merchants, their images, #{tags.size} tags and #{categories.size} categories."

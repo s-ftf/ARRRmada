@@ -172,30 +172,8 @@
     clearPrompt();
     reference.focus();
   });
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(preview.value);
-      feedback.textContent = preview.value === template ? 'Template copied. Add the PR link and JSON.' : 'Prompt copied.';
-    } catch {
-      preview.focus();
-      preview.select();
-      feedback.textContent = 'Text selected. Use your device’s Copy command.';
-    }
-  });
-  form.hidden = copy.hidden = false;
+  form.hidden = false;
   const branch = new URLSearchParams(location.search).get('branch');
   if (/^listing\/[a-f0-9]{24}$/.test(branch)) loadProposal(branch);
   else updateManual();
-
-  const steps = [...document.querySelectorAll('.review-nav ol a')];
-  function highlightStep() {
-    const current = steps.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 100).pop() || steps[0];
-    if (current.hasAttribute('aria-current')) return;
-    for (const link of steps) {
-      if (link === current) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    }
-  }
-  highlightStep();
-  document.addEventListener('scroll', highlightStep, {passive: true});
 })();
