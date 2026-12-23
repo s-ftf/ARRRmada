@@ -125,8 +125,13 @@ script: review
         <h3>Approve and merge</h3>
         <ol>
           <li>If approval is required, open <a data-pr-tab="/files">Files changed</a> → <strong>Review changes → Approve → Submit review</strong>.</li>
-          <li>In the <a data-pr-tab="">PR conversation</a>, select <strong>Merge pull request → Confirm merge</strong>.</li>
+          <li>Post an <a data-pr-tab="#new_comment_form">approval comment</a>, then select <strong>Merge pull request → Confirm merge</strong> in the <a data-pr-tab="">PR conversation</a>.</li>
         </ol>
+        <blockquote><span>This listing meets ARRRmada’s guidelines. Approved for publication.</span></blockquote>
+        <div class="prompt-actions">
+          <button type="button" id="copy-approval" class="button secondary" hidden>Copy comment</button>
+          <span role="status"></span>
+        </div>
       </div>
 
       <div class="review-panel" id="changes">

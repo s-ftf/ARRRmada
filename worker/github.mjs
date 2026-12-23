@@ -91,7 +91,7 @@ export async function proposeListing(env, {record, original, image}) {
     '- [ ] The site mentions Pirate Chain publicly and customers can pay with ARRR.',
     '- [ ] The description, image, payment instructions and tags accurately represent the business.',
     '',
-    'Copy a comment to [request changes](' + guide + '#changes) or [decline](' + guide + '#decline). Contact the merchant through their website for a direct reply.'
+    'If you approve the listing, please leave a comment and merge this pull request. For more information, contact the merchant through their official website.'
   ].join('\n');
   return openProposal(api, env, {branch, parent, tree, title, body});
 }

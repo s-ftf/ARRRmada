@@ -20,12 +20,14 @@ Read the [listing guidelines](https://s-ftf.github.io/ARRRmada/listing_guideline
 
 ### Review a public listing
 
-Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [merchant review guide](https://s-ftf.github.io/ARRRmada/listing_review.html). The guide link in a form PR loads the proposed listing into an optional AI prompt with the current sections and tags. You can also enter a public PR number, PR link or pasted merchant JSON. The PR is attributed to the owner of the Worker’s GitHub token. Anyone can propose an edit, including a new destination for an existing merchant.
+Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [merchant review guide](https://s-ftf.github.io/ARRRmada/listing_review.html). The guide link in a form PR loads the proposed listing into an optional AI prompt with the current sections and tags. You can also enter a public PR number, PR link or pasted merchant JSON.
+
+GitHub attributes the PR to the owner of the Worker’s token. The automated commit uses the name `ARRRmada submissions`. The public form does not identify the submitter or verify that they represent the business. Anyone can propose an edit, including a new destination for an existing merchant.
 
 1. Check the domain and redirects for impersonation, phishing and malware. Independently confirm changes of destination with the business.
 2. Check website suitability and find the public reference to Pirate Chain. Confirm how customers pay with ARRR, including any invoice process.
 3. Compare the proposed description, image, payment instructions and categories with the business. The manual review panel shows the proposal. GitHub runs the automated directory checks.
-4. Merge suitable listings. To request changes or decline, choose a reason in the guide and copy the comment into the PR. Send questions through the merchant’s website too. Keep the PR open for changes or close it if declined. GitHub Pages publishes merged changes.
+4. Copy the appropriate comment from the guide into the PR. Merge approved listings, keep the PR open for changes or close it if declined. For questions, contact the merchant through their official website. GitHub Pages publishes merged changes.
 
 The Worker records the original submission date in UTC as `submitted_on` for new merchants. Edits preserve that date. Imported listings with no known date stay undated. ARRRmada does not endorse listed businesses or guarantee that payment options are current.
 

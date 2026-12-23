@@ -150,10 +150,9 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.ok(items[2].includes('content adheres to the [listing guidelines](' + site + '/listing_guidelines.html)'));
   assert.match(items[3], /Pirate Chain publicly/);
   assert.match(items[4], /description, image, payment instructions and tags/);
-  for (const section of ['changes', 'decline']) {
-    assert.ok(pr.body.includes('(' + guide + '#' + section + ')'));
-  }
-  assert.doesNotMatch(pr.body, /CI results|file changes|YYYY-MM-DD/);
+  assert.match(pr.body, /leave a comment and merge this pull request/);
+  assert.match(pr.body, /contact the merchant through their official website/);
+  assert.doesNotMatch(pr.body, /#changes|#decline|Copy a comment|CI results|file changes|YYYY-MM-DD/);
 });
 
 test('destination edits preserve identity, image, history and the original submission date', async t => {

@@ -58,20 +58,22 @@
   window.addEventListener('hashchange', revealSection);
   revealSection();
 
-  const commentResets = [...document.querySelectorAll('#decision .comment-reason')].map(label => {
-    const panel = label.closest('.review-panel');
-    const reason = label.querySelector('select');
+  const commentResets = [...document.querySelectorAll('#decision .review-panel')].map(panel => {
+    const reason = panel.querySelector('.comment-reason select');
     const comment = panel.querySelector('blockquote');
     const text = comment.firstElementChild;
     const initial = text.textContent;
     const button = panel.querySelector('.prompt-actions button');
     const result = panel.querySelector('[role="status"]');
-    label.hidden = button.hidden = false;
+    button.hidden = false;
     function update() {
-      text.textContent = reason.value || initial;
+      text.textContent = reason?.value || initial;
       result.textContent = '';
     }
-    reason.addEventListener('change', update);
+    if (reason) {
+      reason.closest('.comment-reason').hidden = false;
+      reason.addEventListener('change', update);
+    }
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(comment.textContent);
@@ -82,7 +84,7 @@
       }
     });
     return () => {
-      reason.selectedIndex = 0;
+      if (reason) reason.selectedIndex = 0;
       update();
     };
   });
