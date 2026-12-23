@@ -5,7 +5,7 @@ baseurl: /ARRRmada
 repo: https://github.com/s-ftf/ARRRmada
 # Public settings only. Keep credentials in Cloudflare Worker secrets.
 submission_url: "https://arrrmada-submit.sftf-echo.workers.dev/api/submit"
-turnstile_site_key: "0x4AAAAAAG9asfVl7_-8tBkm"
+turnstile_site_key: "0x4AAAAAAG9d001vTDLISAI6"
 exclude:
   - README.md
   - GATEWAYS.md
