@@ -85,12 +85,11 @@ export async function proposeListing(env, {record, original, image}) {
   // The branch is known before GitHub assigns the PR number.
   const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
   const body = [
-    '[Review this listing](' + guide + ') · [Listing guidelines](' + env.SITE_URL + '/listing_guidelines.html)',
-    '',
+    '- [ ] [Review this listing](' + guide + ') using the manual checklist and AI prompt.',
     '- [ ] The domain and any redirects lead to the intended business without signs of phishing or malware.',
-    '- [ ] The website works and its content is suitable for directory visitors.',
+    '- [ ] The website works and its content adheres to the [listing guidelines](' + env.SITE_URL + '/listing_guidelines.html).',
     '- [ ] The site mentions Pirate Chain publicly and customers can pay with ARRR.',
-    '- [ ] The description, image, payment instructions and categories accurately represent the business.',
+    '- [ ] The description, image, payment instructions and tags accurately represent the business.',
     '',
     'Copy a comment to [request changes](' + guide + '#changes) or [decline](' + guide + '#decline). Contact the merchant through their website for a direct reply.'
   ].join('\n');

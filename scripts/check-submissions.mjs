@@ -142,13 +142,17 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.match(ref.ref, /^refs\/heads\/listing\/[0-9a-f]{24}$/);
   assert.equal(pr.head, ref.ref.slice('refs/heads/'.length));
   assert.equal(pr.base, 'main');
-  assert.ok(pr.body.includes('(' + site + '/listing_review.html?branch=' + encodeURIComponent(pr.head) + ')'));
+  const guide = site + '/listing_review.html?branch=' + encodeURIComponent(pr.head);
+  const items = pr.body.split('\n').filter(line => line.startsWith('- [ ] '));
+  assert.equal(items.length, 5);
+  assert.ok(items[0].startsWith('- [ ] [Review this listing](' + guide + ')'));
+  assert.match(items[1], /redirects/);
+  assert.ok(items[2].includes('content adheres to the [listing guidelines](' + site + '/listing_guidelines.html)'));
+  assert.match(items[3], /Pirate Chain publicly/);
+  assert.match(items[4], /description, image, payment instructions and tags/);
   for (const section of ['changes', 'decline']) {
-    assert.ok(pr.body.includes('(' + site + '/listing_review.html?branch=' + encodeURIComponent(pr.head) + '#' + section + ')'));
+    assert.ok(pr.body.includes('(' + guide + '#' + section + ')'));
   }
-  assert.ok(pr.body.includes(site + '/listing_guidelines.html'));
-  assert.match(pr.body, /redirects/);
-  assert.match(pr.body, /Pirate Chain publicly/);
   assert.doesNotMatch(pr.body, /CI results|file changes|YYYY-MM-DD/);
 });
 
