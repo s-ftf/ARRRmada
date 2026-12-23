@@ -47,7 +47,7 @@ export async function proposeListing(env, {record, original, image}) {
   if (existing) return existing;
 
   // Pin all reads and writes to one commit, including the data the browser
-  // started editing. Do not trust client-supplied filenames or review fields.
+  // started editing. Never take filenames or submission dates from the form.
   const parent = await api('/commits/' + encodeURIComponent(base) + '?per_page=1');
   const treeSha = parent.commit.tree.sha;
   const files = await api('/git/trees/' + treeSha + '?recursive=1');
@@ -70,9 +70,9 @@ export async function proposeListing(env, {record, original, image}) {
   if (imageExists ? current?.image !== filename : !image) throw stale();
   const merchant = {id, ...record, image: filename};
   if (current?.legacy_tags) merchant.legacy_tags = current.legacy_tags;
-  if (current?.confirmed_on && current.url === record.url && current.payment === record.payment) {
-    merchant.confirmed_on = current.confirmed_on;
-  }
+  // Keep the first submission date across edits. Imported listings have no known date.
+  if (!current) merchant.submitted_on = new Date().toISOString().slice(0, 10);
+  else if (current.submitted_on) merchant.submitted_on = current.submitted_on;
 
   const tree = [{path, type: 'blob', mode: '100644', content: JSON.stringify(merchant, null, 2) + '\n'}];
   if (image) {
@@ -85,13 +85,14 @@ export async function proposeListing(env, {record, original, image}) {
   // The branch is known before GitHub assigns the PR number.
   const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
   const body = [
-    'Public submission from the merchant form. The submitter’s identity is unverified.',
-    '', 'Review before merging · [Maintainer guide and AI prompt](' + guide + ')', '',
-    '- [ ] Verify the merchant and independently confirm any destination change.',
-    '- [ ] Check the website and how customers can pay with ARRR.',
-    '- [ ] Review the image, description and subsection order.',
-    '- [ ] Check the file changes and CI results.',
-    '', 'After verifying payment, you can record the date in `confirmed_on` (YYYY-MM-DD).'
+    '[Review this listing](' + guide + ') · [Listing guidelines](' + env.SITE_URL + '/listing_guidelines.html)',
+    '',
+    '- [ ] The domain and any redirects lead to the intended business without signs of phishing or malware.',
+    '- [ ] The website works and its content is suitable for directory visitors.',
+    '- [ ] The site mentions Pirate Chain publicly and customers can pay with ARRR.',
+    '- [ ] The description, image, payment instructions and categories accurately represent the business.',
+    '',
+    'Copy a comment to [request changes](' + guide + '#changes) or [decline](' + guide + '#decline). Contact the merchant through their website for a direct reply.'
   ].join('\n');
   return openProposal(api, env, {branch, parent, tree, title, body});
 }

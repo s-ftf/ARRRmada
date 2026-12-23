@@ -139,7 +139,7 @@ function merchantAction(data, a) {
     data.cover = data.cover.filter(id => id !== m.id);
     return 'Remove merchant ' + m.name + ' (' + m.id + ')';
   }
-  const fields = ['name', 'url', 'description', 'tags', 'payment', 'confirmed_on', 'image', 'cover'];
+  const fields = ['name', 'url', 'description', 'tags', 'payment', 'image', 'cover'];
   const changes = a.changes;
   check(changes && typeof changes === 'object' && !Array.isArray(changes) &&
     Object.keys(changes).every(key => fields.includes(key)), 'Invalid merchant changes.');
@@ -170,14 +170,6 @@ function merchantAction(data, a) {
     // and assigns the repository filename before serializing any record.
     m.image = changes.image;
   }
-  if (old.url !== m.url || old.payment !== m.payment) delete m.confirmed_on;
-  if ('confirmed_on' in changes) {
-    const date = text(changes.confirmed_on, 10, 'verification date', true);
-    check(!date || (m.payment && /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) &&
-      new Date(date).toISOString().slice(0, 10) === date && date <= new Date().toISOString().slice(0, 10)),
-      'Verification needs payment instructions and a valid date through today.');
-    optional(m, 'confirmed_on', date);
-  }
   if ('cover' in changes && changes.cover !== old.cover) {
     check(typeof changes.cover === 'boolean', 'Choose an image fit.');
     if (changes.cover) data.cover.push(m.id);
@@ -187,7 +179,7 @@ function merchantAction(data, a) {
   const changed = fields.filter(key => JSON.stringify(old[key]) !== JSON.stringify(updated[key]));
   check(changed.length, 'Change at least one merchant field.');
   return 'Edit merchant ' + old.name + ' (' + m.id + ') · ' +
-    changed.map(key => ({confirmed_on: 'verification date', cover: 'image fit', url: 'URL'})[key] || key).join(', ');
+    changed.map(key => ({cover: 'image fit', url: 'URL'})[key] || key).join(', ');
 }
 
 export function plan(source, actions) {

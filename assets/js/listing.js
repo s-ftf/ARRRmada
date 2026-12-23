@@ -32,6 +32,18 @@
   receipt.addEventListener('click', () => confirmation.showModal());
   el('close-submission').addEventListener('click', () => confirmation.close());
   confirmation.addEventListener('close', () => receipt.focus());
+  el('copy-pr-link').addEventListener('click', async () => {
+    const url = el('pull-request').href;
+    try {
+      await navigator.clipboard.writeText(url);
+      el('copy-pr-link').textContent = 'Link copied';
+    } catch {
+      const input = el('submission-url');
+      input.value = url;
+      input.hidden = false;
+      input.select();
+    }
+  });
 
   function website(url) {
     try {

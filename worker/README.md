@@ -11,6 +11,8 @@ The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudfl
 
 The Worker validates the proposal against the directory and opens a pull request on a new branch. Maintainers review and merge on GitHub. GitHub Actions deploys the Worker with a separate credential scoped to this Worker. The demo uses no Cloudflare GitHub App or Cloudflare-managed builds.
 
+The Worker sets `submitted_on` to the UTC date of a new merchant submission. It preserves that value on all later edits. Neither form can assign a date, including for older listings with no known submission date. The PR links directly to the review guide for that proposal. Anonymous submitters can read the public PR conversation via their saved link. The Worker collects no email address and sends no notifications.
+
 ## Activate the demo
 
 1. Publish the updated repository on `main`, including the new merchant files, workflows, scripts and this directory. Wait until [merchants.json](https://s-ftf.github.io/ARRRmada/merchants.json) and [tags.json](https://s-ftf.github.io/ARRRmada/tags.json) both return JSON. Jekyll excludes this directory from the site.

@@ -112,9 +112,9 @@ function review(login, steps, tree) {
     ...steps.map(({summary, note}, i) => (i + 1) + '. ' + literal(summary) +
       (note ? '\n   > ' + literal(note) : '')),
     '', '### Review before merging',
-    '- [ ] Check each action, replacement and removal against the file changes.',
-    '- [ ] Independently verify changes to merchant destinations, payment instructions and confirmation dates.',
-    '- [ ] Check the directory build and confirm new tag IDs are still available.'
+    '- [ ] Review the proposed actions, including any replacements and removals.',
+    '- [ ] Independently verify changes to merchant websites and payment instructions.',
+    '- [ ] Check for overlapping category or tag changes in other proposals.'
   ].join('\n');
   if (body.length > 65000) throw new SubmissionError('Shorten the notes or split the proposal into smaller batches.');
   return body;

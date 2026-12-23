@@ -187,6 +187,7 @@ body:has(.listing-output[open]) { overflow: hidden; }
 #output-heading { font-size: clamp(24px, 5vw, 32px); }
 #output-description { margin: 14px 0 24px; color: #c1c4bd; }
 .listing-output .listing-actions { gap: 20px; }
+.listing-output .listing-note { margin-top: 18px; }
 @media (max-width: 490px) {
   .listing-output .listing-actions { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; }
 }

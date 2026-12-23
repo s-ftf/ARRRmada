@@ -45,6 +45,10 @@
   border-left: 2px solid var(--line);
 }
 .review-nav ol a::before { counter-increment: step; content: counter(step, decimal-leading-zero); font: 13px var(--mono); }
+.listing-review .review-nav ol a::before { content: "Step " counter(step); white-space: nowrap; }
+.listing-review .review-nav ol a { padding-left: 12px; gap: 12px; }
+.listing-review h2 span { white-space: nowrap; }
+.listing-review .prompt-jump { margin-inline: auto; }
 .review-nav ol a[aria-current] { color: var(--gold); border-color: var(--gold); }
 .review-nav .button { display: flex; }
 .review-nav img { filter: brightness(0) invert(.9); }
@@ -116,6 +120,22 @@
 }
 .review-panel { font-size: 15px; }
 .review-panel h3 { margin-top: 0; }
+#pr-picker form { margin-top: 0; }
+#manual h4 { color: var(--ink); font-weight: 550; font-size: 17px; margin: 22px 0 0; }
+#manual h4 + p, #manual .safety-tools { margin-top: 6px; }
+#manual .safety-tools li { margin-top: 2px; }
+#proposal-preview { padding: 18px; margin-top: 16px; border: 1px solid var(--line); background: var(--bg); border-radius: 5px; }
+#proposal-preview dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 16px 0; }
+#proposal-preview dt { color: var(--muted); }
+#proposal-preview dd { margin: 0; color: var(--ink); }
+#proposed-url:not([href]) { color: inherit; text-decoration: none; }
+.comment-reason { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 18px; }
+.comment-reason select { max-width: 100%; min-width: 0; }
+.comment-reason + blockquote { margin-top: 12px; }
+#question-link { white-space: pre-line; }
+#pr-help { margin-top: 12px; }
+#decision:not(:has(button[aria-expanded="true"])) #pr-help { display: none; }
+.load-reference { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
 .review-guide code { font: .88em var(--mono); color: #d2d6cc; }
 .review-guide ol, .review-list { padding-left: 1.35em; margin: 16px 0 0; }
 .review-guide li { padding-left: 6px; margin-top: 12px; }
@@ -150,7 +170,7 @@
 .prompt-box label { display: block; font-weight: 550; }
 .pr-lookup, .prompt-actions { display: flex; align-items: center; gap: 12px; }
 .pr-lookup { margin-top: 6px; }
-.pr-lookup input, .prompt-box textarea {
+.pr-lookup input, .prompt-box textarea, .comment-reason select {
   min-width: 0;
   color: var(--ink);
   padding: 10px 12px;
@@ -194,12 +214,16 @@
   .review-nav .button, .prompt-jump { font-size: 13px; }
   .review-guide h2 { gap: 10px; }
   .review-guide h2 span { font-size: 15px; }
+  .listing-review .prompt-jump { margin-inline: 0; }
+  .listing-review h2 { flex-wrap: wrap; gap: 6px 12px; }
+  #proposal-preview dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  #proposal-preview dd { margin-bottom: 10px; }
   .review-guide section + section { margin-top: 28px; padding-top: 28px; }
   .review-options { flex-direction: column; gap: 8px; }
   .review-options button { padding: 12px 14px; font-size: 14px; }
   .decisions div { grid-template-columns: 1fr; gap: 4px; }
   .pr-lookup { display: grid; grid-template-columns: 1fr; }
-  .pr-lookup input, #merchant-json { font-size: 16px; }
+  .pr-lookup input, #merchant-json, .comment-reason select { font-size: 16px; }
   .prompt-actions { gap: 8px; }
 }
 

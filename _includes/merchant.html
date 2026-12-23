@@ -1,5 +1,5 @@
 <article class="merchant" id="{{ merchant.id | escape }}" data-tags="{{ merchant.tags | join: ',' }}"
-  data-payment="{{ merchant.payment | escape }}" data-confirmed="{{ merchant.confirmed_on | escape }}">
+  data-payment="{{ merchant.payment | escape }}"{% if merchant.submitted_on %} data-submitted="{{ merchant.submitted_on | escape }}"{% endif %}>
   <a class="visit" href="{{ merchant.url | escape }}" rel="noopener noreferrer" target="_blank">
     <div class="art{% if site.data.browse.cover contains merchant.id %} cover{% endif %}">
       <img src="{{ '/assets/img/merchants/' | append: merchant.image | relative_url | escape }}" alt="" loading="lazy" decoding="async">

@@ -21,7 +21,7 @@ const source = {
   ],
   merchants: [
     {id: 'ABCD1234', name: 'Store', description: 'Books', url: 'https://store.example/', image: 'store.webp',
-      payment: 'Ask', confirmed_on: '2025-01-01', tags: [1, 2, 3, 4], legacy_tags: [8]},
+      payment: 'Ask', submitted_on: '2025-01-01', tags: [1, 2, 3, 4], legacy_tags: [8]},
     {id: 'BCDE2345', name: 'Flights', description: 'Air', url: 'https://air.example/', image: 'air.webp', tags: [3]}
   ],
   cover: ['BCDE2345']
@@ -50,14 +50,14 @@ test('all eight actions share one ordered preview without changing the input', (
   assert.deepEqual(directory.tags[0].legacy_ids, [1, 8]);
   assert.deepEqual(directory.tags[1].legacy_ids, [2]);
   assert.deepEqual(directory.merchants[0].tags, [14, 3]);
-  assert.equal(directory.merchants[0].confirmed_on, undefined);
+  assert.equal(directory.merchants[0].submitted_on, source.merchants[0].submitted_on);
   assert.deepEqual(directory.merchants[0].legacy_tags, [8]);
   assert.deepEqual(directory.cover, []);
   assert.deepEqual(plan(source, changes.slice(4, 6)).directory.merchants[0].tags, [3, 4]);
   assert.throws(() => plan(source, changes.slice(1)), /Action 1/);
 });
 
-test('rejects invalid targets, forged paths, duplicates, unsafe fields and invalid dates', () => {
+test('rejects invalid targets, forged paths, duplicates, unsafe fields and submission date edits', () => {
   const invalid = [
     {type: 'add-merchant'}, {type: 'remove-merchant', id: '../other'},
     {...changes[0], id: 'true'}, {...changes[0], id: '../escape'}, {...changes[0], newId: 12},
@@ -68,7 +68,7 @@ test('rejects invalid targets, forged paths, duplicates, unsafe fields and inval
     ...[{image: '../../file'}, {id: '../user'}, {review_type: 'approved'}, {note: 'Private'},
       {tags: []}, {tags: [1, 1]}, {tags: [1, 14]},
       {url: 'https://air.example'}, {url: 'https://me:pass@example.com'}, {url: 'javascript:x'},
-      {confirmed_on: '2025-02-30'}, {confirmed_on: '2999-10-01'}, {payment: '', confirmed_on: '2025-01-01'},
+      {submitted_on: '2025-05-01'}, {submitted_on: ''},
       {name: 'Store'}].map(fields => ({...changes[6], changes: fields}))
   ];
   for (const a of invalid) assert.throws(() => plan(source, [a]), PlanError, JSON.stringify(a));
@@ -154,6 +154,7 @@ test('builds a single reviewed proposal with server-selected paths, replacements
     '_data/merchants/ABCD1234.json', '_data/merchants/BCDE2345.json']);
   assert.ok(tree.tree[1].content.includes('name: "Painting & \\"drawing\\""'));
   assert.equal(tree.tree[4].sha, null);
+  assert.equal(JSON.parse(tree.tree[3].content).submitted_on, source.merchants[0].submitted_on);
   assert.match(ref.ref, /^refs\/heads\/maintenance\/[a-f0-9]{24}$/);
   assert.equal(ref.ref, 'refs/heads/' + pr.head);
   assert.equal(pr.base, 'main');

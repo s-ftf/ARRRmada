@@ -202,7 +202,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .detail-copy h2 { font-size: 26px; letter-spacing: -.6px; }
 #detail-url { color: var(--gold); font: 13px var(--mono); margin: 8px 0 18px; }
 #detail-description, #detail-payment { color: var(--ink); margin-bottom: 15px; }
-#detail-checked { font-size: 13px; }
+#detail-submitted, .detail-notice { font-size: 13px; }
+#detail-submitted { margin-bottom: 8px; }
+.detail-notice a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 .detail-actions { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 22px; font-size: 13px; color: var(--gold); }
 #share-url { padding: 6px; margin-top: 10px; width: 100%; font-size: 13px; }
 @media (max-width: 1150px) {

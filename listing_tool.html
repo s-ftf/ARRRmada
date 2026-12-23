@@ -15,7 +15,7 @@ script: listing
       <h1 id="listing-heading">List your business</h1>
       <p id="listing-intro">Tell customers what you offer and how they can pay you with ARRR.</p>
     </div>
-    <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}">Listing guide →</a>
+    <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}">Listing guidelines →</a>
   </header>
 
   <noscript>Enable JavaScript to submit a listing.</noscript>
@@ -34,9 +34,11 @@ script: listing
         <label><span class="listing-row">What do you offer? <small id="description-count">0 / 160</small></span>
           <textarea id="listing-description" maxlength="160" rows="3" required placeholder="Freshly roasted coffee, loose-leaf teas and brewing equipment. We ship across Canada."></textarea>
         </label>
-        <label>How do customers pay with ARRR?
-          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." required>
-        </label>
+        <div>
+          <label for="listing-payment">How do customers pay with ARRR?</label>
+          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." aria-describedby="payment-help" required>
+          <p class="listing-note" id="payment-help">Your website must mention Pirate Chain publicly. A line such as “We accept Pirate Chain (ARRR) by invoice” works well.</p>
+        </div>
 
         <div>
           <label for="listing-image">Your logo or photo <small id="image-rule">Required</small></label>
@@ -123,10 +125,12 @@ script: listing
       <circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h2 id="output-heading">Submitted for review</h2>
-    <p id="output-description">Save the pull request link to follow your submission on GitHub. Your changes will appear in the directory after a maintainer approves and merges them.</p>
+    <p id="output-description">Save your pull request link and check back for questions or a decision. You can read it without a GitHub account. We don’t collect your email or send automatic updates.</p>
     <div class="listing-actions">
       <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer" autofocus>View pull request ↗</a>
-      <a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a>
+      <button type="button" class="listing-link" id="copy-pr-link">Copy link</button>
     </div>
+    <input id="submission-url" aria-label="Public pull request link" readonly hidden>
+    <p class="listing-note"><a class="listing-link" href="{{ '/listing_guidelines.html#follow-up' | relative_url }}">How to follow up</a> · <a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a></p>
   </dialog>
 </section>

@@ -70,6 +70,8 @@ Dir["_data/merchants/*"].sort.each do |path|
   filename = File.basename(path)
   check(filename.match?(/\A[a-zA-Z0-9]{8}\.json\z/), "expected an eight-character merchant ID and .json")
   record = JSON.parse(File.read(path))
+  fields = %w[id name description image url tags legacy_tags payment submitted_on]
+  check((record.keys - fields).empty?, "unexpected merchant fields: #{(record.keys - fields).join(', ')}")
   id = record.fetch("id")
   check(filename == "#{id}.json", "the merchant ID must match the filename")
   {"name" => 35, "description" => 160, "url" => 500, "payment" => 160}.each do |key, limit|
@@ -77,10 +79,10 @@ Dir["_data/merchants/*"].sort.each do |path|
     text = record[key]
     check(text.is_a?(String) && (1..limit).cover?(text.strip.length), "expected #{key} with 1–#{limit} characters")
   end
-  if record.key?("confirmed_on")
-    date = Date.iso8601(record["confirmed_on"])
-    check(record["confirmed_on"] == date.iso8601 && date <= Time.now.utc.to_date && record.key?("payment"),
-          "confirmation needs a date through today (YYYY-MM-DD) and payment instructions")
+  if record.key?("submitted_on")
+    date = Date.iso8601(record["submitted_on"])
+    check(record["submitted_on"] == date.iso8601 && date <= Time.now.utc.to_date,
+          "submitted_on must be the original submission date in UTC (YYYY-MM-DD)")
   end
 
   url = URI.parse(record["url"])
@@ -155,6 +157,9 @@ if ARGV.include?("--built")
   check(panel && panel.scan(/data-tag="(\d+)"/).flatten.map(&:to_i).sort == ids.sort, "show each tag once in the index")
   cards = page.scan(/<article class="merchant" id="([^"]+)"/).flatten
   check(cards.sort == merchants.keys.sort, "render each merchant exactly once")
+  dates = page.scan(/<article class="merchant" id="([^"]+)"[^>]* data-submitted="([^"]*)"/).to_h
+  check(dates == merchants.transform_values { |m| m["submitted_on"] }.compact,
+        "show only known submission dates on merchant cards")
 
   @file = "_site/transfer.html"
   transfer = File.read(@file)

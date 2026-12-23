@@ -158,9 +158,10 @@
     el('detail-description').textContent = description;
     el('detail-payment').textContent = card.dataset.payment;
     el('detail-payment').hidden = !card.dataset.payment;
-    el('detail-checked').textContent = card.dataset.confirmed
-      ? 'ARRR acceptance last confirmed on ' + card.dataset.confirmed
-      : 'Check with this merchant before ordering. ARRR acceptance has no recorded confirmation date.';
+    const submitted = el('detail-submitted');
+    const date = submitted.querySelector('time');
+    submitted.hidden = !card.dataset.submitted;
+    date.textContent = date.dateTime = card.dataset.submitted || '';
     el('detail-visit').href = url;
     el('detail-edit').href = edit + '?id=' + card.id;
     el('report').href = report + '?' + new URLSearchParams({title: 'Listing issue — ' + name, body: 'Merchant ' + card.id + ' (' + url + ')\n\n'});

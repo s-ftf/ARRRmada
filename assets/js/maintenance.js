@@ -160,9 +160,9 @@ function merchantFields(data, a, row) {
     return;
   }
   input('Merchant name', 'name', m.name, 35);
-  const url = input('Website', 'url', m.url, 500, 'url');
+  input('Website', 'url', m.url, 500, 'url');
   input('Description', 'description', m.description.trim(), 160, 'textarea');
-  const payment = input('ARRR payment instructions', 'payment', m.payment || '', 160, 'textarea', false);
+  input('ARRR payment instructions', 'payment', m.payment || '', 160, 'textarea', false);
   select('Primary tag', 'tags', data.tags, m.tags[0]);
   const extra = node('details');
   extra.open = m.tags.length > 1;
@@ -173,11 +173,7 @@ function merchantFields(data, a, row) {
     extra.querySelector('summary').textContent = 'Additional tags (' + count + ' of 5)';
   };
   const display = node('details');
-  display.append(node('summary', 'Payment verification and image'));
-  const date = input('ARRR payment verified on', 'confirmed_on', m.confirmed_on || '', 10, 'date', false, display);
-  date.max = new Date().toISOString().slice(0, 10);
-  hint('Enter a date only after independently verifying payment. Changing the website or instructions clears this date.', display);
-  url.oninput = payment.oninput = () => { date.value = ''; };
+  display.append(node('summary', 'Listing image'));
   const photo = node('img', '', 'photo');
   photo.alt = m.name;
   const preview = image => image.startsWith('data:image/webp;base64,') ? image : 'assets/img/merchants/' + encodeURIComponent(image);
@@ -290,7 +286,7 @@ function start(type, index = actions.length) {
       next.aliases = values.get('aliases');
     } else {
       const changes = {};
-      for (const key of ['name', 'url', 'description', 'payment', 'confirmed_on']) {
+      for (const key of ['name', 'url', 'description', 'payment']) {
         const value = values.get(key).trim();
         if (value !== (selected[key] || '').trim()) changes[key] = value;
       }

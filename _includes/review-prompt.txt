@@ -11,9 +11,8 @@ ARRRmada references
 Directory {{ '/' | absolute_url }}
 Current records {{ '/merchants.json' | absolute_url }}
 Submission form {{ '/listing_tool.html' | absolute_url }}
-Listing guide {{ '/listing_guidelines.html' | absolute_url }}
+Listing guidelines {{ '/listing_guidelines.html' | absolute_url }}
 Repository {{ site.repo }}
-Directory checks {{ site.repo }}/blob/main/scripts/check-directory.rb
 Sections {{ '/categories.json' | absolute_url }}
 Subsections {{ '/tags.json' | absolute_url }}
 
@@ -27,21 +26,23 @@ If anything suggests child sexual abuse material or sexual exploitation of minor
 Use current public sources and existing reputation reports first. Do not submit URLs or files for new scans, disclose private details, or send query strings or tokens to lookup services. Only consider ordinary read-only visits to public pages in an isolated browser if initial checks raise no alarms. Never access local, private or reserved destinations, including through redirects. Stop on security warnings, suspicious downloads or unsafe redirects. No probing for vulnerabilities, running PR code, downloading files, logins, form submissions, purchases, wallet connections, signatures, secrets, contact with the merchant or bypassing access or age controls. Skip anything you cannot do safely.
 
 Review each area
-1. PR integrity. Compare the proposal with Files changed and the published records. Identify new vs. edit, duplicates, changed fields and unrelated files. Check the eight-character ID, matching _data/merchants/<id>.json, assets/img/merchants/ image, name (35 characters), URL (500), description and payment (160 each), public suitability, retained legacy_tags and any confirmed_on date. Flag a carried-over confirmation after a URL or payment change. Report the CI result if visible. The Worker account does not establish the submitter’s identity.
+1. Domain safety. Check the exact hostname, any visible redirects and the destination against independent sources. Look for impersonation, lookalike domains, deceptive redirects, phishing or malware. Consult existing public reputation reports where appropriate. Explain any differences from the published listing. A clean scan alone cannot establish safety. Do not assume that the GitHub author is the merchant.
 
-2. Destination. Inspect the URL for lookalike characters, misleading subdomains, shortened links, tracking and credential traps. Check public DNS resolution (A, AAAA and aliases where applicable) via https://dns.google/ and available registration history via https://lookup.icann.org/en. Check HTTPS, certificate warnings, observed redirects, final domain and unexpected payment destinations. Explain any differences from the previous listing. Identify an independent, previously established source for verifying a changed destination.
+2. Website suitability. Identify the business and what it offers. Check whether visitors can understand how to order, find a business contact and navigate the site. Flag broken pages, fraud indicators, deceptive claims and content unsuitable for a general audience. Distinguish credible evidence from allegations. Describe concerns briefly without graphic detail.
 
-3. Threats. Check https://transparencyreport.google.com/safe-browsing/search and existing URL, domain and IP reports at https://www.virustotal.com/gui/home/search and https://check.spamhaus.org/ where applicable. Cover malware, phishing, blocklists, deceptive ads, forced downloads, fake updates, wallet drainers and seed phrase requests. Distinguish current URL evidence from old detections, unrelated shared hosting or CDN IPs and mail-only listings. Missing reports or zero detections cannot establish safety. Add current, reputable, non-invasive checks if these leave gaps. Name each source and its limitations.
+3. Public mention and payment. A listing requires a visible reference to Pirate Chain on the merchant’s own public website. Search the homepage, footer, payment options, FAQ, invoice instructions and public checkout information for “Pirate Chain”, “PirateChain”, “ARRR” and “ARRRmada”. Check badges as well as text. Verify each match on the actual page. Ignore unrelated pirate slogans, hidden metadata, search snippets and third-party listings.
 
-4. Business and fraud. Identify the actual product or service, intended customers and operator. Compare branding, contacts, pricing, fulfillment and refund terms with independent references. Check credible complaints, copied storefronts, impersonation, implausible offers and review manipulation. Distinguish corroborated facts from allegations. Domain age or registration privacy alone is weak evidence.
+Prefer a page that explicitly lists ARRR as a payment option. A general mention can meet the public mention requirement but does not prove acceptance. Separately check how a customer pays with ARRR or requests an invoice and compare the steps with the submission. Never test with funds.
 
-5. ARRR. Find explicit Pirate Chain acceptance at checkout, in the FAQ or in invoice instructions. Compare the exact steps with the submission. A generic crypto logo is insufficient. Cite public evidence or give the maintainer a precise verification question. Never test with funds.
-
-6. Quality and audience. Assess clarity, completeness, mobile usability if observable, broken links, navigation, image quality and professionalism with concrete examples. A small DIY site or edgy style is acceptable. Note any pornography, nudity, graphic violence or other sensitive material in neutral terms, where it appears and whether visitors encounter it immediately or behind a warning. Avoid explicit descriptions and direct links to harmful material.
-
-7. Placement. Compare proposed tags with what is sold. Recommend one primary section and subsection, then at most five relevant additional subsections. Use the active IDs above, primary first, no duplicates or retired IDs. Prefer a specific fit over General. Explain any change and provide the proposed JSON tags array.
+4. Listing quality. Compare the business name, description, image and payment instructions with the website. Check for duplicate listings. Recommend one primary section and subsection, then at most five relevant additional subsections. Use the current names and IDs above. Check any material changes against the published listing. The submission date records when a listing was requested and implies no endorsement.
 
 Return a concise advisory report
 Start with the review date (UTC), PR, revision if known, merchant, offer and most important concerns. For each area give a finding, your assessment, confidence, dated supporting links and limitations. Separate observations from inference. Use safe source or report links, never clickable suspected threats. Mark unavailable, stale or blocked checks explicitly as unverified and say why. Never invent results or citations.
+
+Include a “Pirate Chain evidence” section with two separate findings.
+- Public mention — found, not found or unverified. For each distinct mention, give the exact public page URL, where it appears and a short quote or badge label. For a repeated footer, one representative URL is enough. If missing or inaccessible, list the pages checked and explain any limits.
+- ARRR payment — explicitly offered, mention only, contradicted or unverified. Include the exact payment evidence URL if different, and describe the steps. Omit private checkout links and session tokens.
+
+Do not recommend approval without a public mention and evidence of ARRR acceptance. If either is missing, draft one short, polite question the maintainer can send to the merchant. Ask for the exact public URL or a site update when appropriate. Do not send anything. If access is blocked, hold for manual verification.
 
 Finish with suggested edits, open questions, any manual checks still needed and a provisional recommendation (approve, request changes, decline or hold for evidence) with reasons. Leave the final decision to the maintainer.

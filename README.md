@@ -12,9 +12,9 @@ The directory opens in grid view. Choose a section to browse its merchants A–Z
 
 1. Search the [directory](https://s-ftf.github.io/ARRRmada/) first. For an existing listing, open the three-dot menu and choose **Suggest an edit**. Use **Report an issue** for problems that need investigation, such as a closed business.
 2. Open [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html) for a new business. Explain what you offer and how to pay with ARRR. Add a public image or keep the current one on an edit. Choose a primary section and subsection, then up to five additional subsections.
-3. Check the preview, complete the verification and submit. Save the link to the public pull request. No GitHub account is required for submissions.
+3. Check the preview, complete the verification and submit. Save the public pull request link and check its Conversation tab for questions. No GitHub account is needed to submit or read a response. The form collects no email address and sends no notifications.
 
-Your details and image become public on GitHub when you submit, even if the proposal is declined. Do not include private information. A maintainer reviews every change before it appears on the site.
+Read the [listing guidelines](https://s-ftf.github.io/ARRRmada/listing_guidelines.html) before submitting. Your website must mention Pirate Chain publicly and you must accept ARRR. Your details and image become public on GitHub when you submit, even if the proposal is declined. Do not include private information. A maintainer reviews every change before it appears on the site.
 
 ## Maintaining the directory
 
@@ -22,10 +22,12 @@ Your details and image become public on GitHub when you submit, even if the prop
 
 Open [pull requests](https://github.com/s-ftf/ARRRmada/pulls) and follow the [merchant review guide](https://s-ftf.github.io/ARRRmada/listing_review.html). The guide link in a form PR loads the proposed listing into an optional AI prompt with the current sections and tags. You can also enter a public PR number, PR link or pasted merchant JSON. The PR is attributed to the owner of the Worker’s GitHub token. Anyone can propose an edit, including a new destination for an existing merchant.
 
-1. Confirm the business, website, redirects and ARRR payment method. Independently verify any destination change with the business. A working URL alone does not establish payment acceptance.
-2. Inspect the diff. Each submission should change one record at `_data/merchants/<id>.json` and optionally one WebP in `assets/img/merchants/`. Review the image, wording and tag order. Keep the merchant ID and historical `legacy_tags`.
-3. After verifying payment, you can add or update `"confirmed_on": "YYYY-MM-DD"` in the PR branch using GitHub’s file editor. The form never certifies a new merchant. A change to the website or payment instructions clears any previous confirmation.
-4. Check CI, merge approved changes and delete the proposal branch. Close unwanted proposals without merging. Pages publishes the merged directory.
+1. Check the domain and redirects for impersonation, phishing and malware. Independently confirm changes of destination with the business.
+2. Check website suitability and find the public reference to Pirate Chain. Confirm how customers pay with ARRR, including any invoice process.
+3. Compare the proposed description, image, payment instructions and categories with the business. The manual review panel shows the proposal. GitHub runs the automated directory checks.
+4. Merge suitable listings. To request changes or decline, choose a reason in the guide and copy the comment into the PR. Send questions through the merchant’s website too. Keep the PR open for changes or close it if declined. GitHub Pages publishes merged changes.
+
+The Worker records the original submission date in UTC as `submitted_on` for new merchants. Edits preserve that date. Imported listings with no known date stay undated. ARRRmada does not endorse listed businesses or guarantee that payment options are current.
 
 ### Propose maintenance
 
@@ -34,7 +36,7 @@ Use [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) t
 1. Choose an action. Add, edit or remove a category or tag, or edit or remove a merchant. For a new listing use [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html).
 2. Complete the fields, add an optional pull request note and choose **Add to proposal**. Later actions see earlier changes. For example, create a category, add a tag to it, then assign that tag to a merchant.
 3. Check the list. Edit or discard actions as needed. Remove dependent actions first. Choose **Create pull request** and sign in with GitHub in the same tab.
-4. Review the numbered actions, affected records, image changes and CI results on GitHub. Check for other pending proposals that allocate the same new tag IDs. Verify payment details and destinations independently. Action notes, review decisions and follow-up comments stay in the GitHub pull request.
+4. Review the proposed actions and their effect on the directory. Check for other pending proposals that allocate the same new tag IDs. Verify payment details and destinations independently. Action notes, review decisions and follow-up comments stay in the GitHub pull request.
 
 The form creates a General tag for each new category. Removing a category moves its tags and merges General into the chosen destination. Removing a tag requires a replacement. Merchant assignments are deduplicated in order. Image replacements use new filenames. Removing a merchant clears its cropping preference and keeps image files intact.
 

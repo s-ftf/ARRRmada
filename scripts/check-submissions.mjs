@@ -16,7 +16,7 @@ const listing = {
 };
 const original = {
   ...listing, url: 'https://old.example/', id: 'X9bZ3t10', image: 'old.webp',
-  confirmed_on: '2026-01-01', legacy_tags: [31]
+  submitted_on: '2026-01-01', legacy_tags: [31]
 };
 
 function form(record = listing, image = webp) {
@@ -33,7 +33,7 @@ function submit(body, overrides = {}, config = env) {
   }), config);
 }
 
-function services(t, {verify = {}, pulls = [], githubFailure, refExists} = {}) {
+function services(t, {verify = {}, pulls = [], githubFailure, refExists, source = original} = {}) {
   const writes = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
@@ -42,7 +42,7 @@ function services(t, {verify = {}, pulls = [], githubFailure, refExists} = {}) {
       return Response.json({success: true, hostname: 'demo.example', action: 'listing', ...verify});
     }
     if (url === site + '/tags.json') return Response.json([{id: 9}, {id: 20}]);
-    if (url === site + '/merchants.json') return Response.json([original]);
+    if (url === site + '/merchants.json') return Response.json([source]);
     assert.ok(url.startsWith('https://api.github.com/repos/org/project/'));
     assert.equal(init.headers.Authorization, 'Bearer ' + env.GITHUB_TOKEN);
     const path = new URL(url).pathname.slice('/repos/org/project'.length);
@@ -60,7 +60,7 @@ function services(t, {verify = {}, pulls = [], githubFailure, refExists} = {}) {
       {path: '_data/merchants/' + original.id + '.json', sha: 'merchant'},
       {path: 'assets/img/merchants/' + original.image}
     ]});
-    if (path === '/git/blobs/merchant') return Response.json({content: Buffer.from(JSON.stringify(original)).toString('base64')});
+    if (path === '/git/blobs/merchant') return Response.json({content: Buffer.from(JSON.stringify(source)).toString('base64')});
     if (path.startsWith('/git/ref/heads/listing/')) return Response.json({object: {sha: 'last'}});
     if (path === '/git/commits/last') return Response.json({parents: [{sha: 'parent'}], tree: {sha: '/git/trees-sha'}});
     throw new Error('Unexpected request');
@@ -96,7 +96,7 @@ test('malformed forms, forged fields and invalid images never reach external ser
     form(listing, webp.subarray(0, 20)), form(listing, oversized),
     ...[{url: 'file:///etc'}, {url: 'https://user:secret@cafe.example'}, {tags: [20, 20]},
       {tags: []}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'}, {description: 'a'.repeat(161)},
-      {confirmed_on: '2026-01-01'}, {image: '../other.webp'}, {id: original.id}].map(fields => form({...listing, ...fields}))
+      {submitted_on: '2026-01-01'}, {image: '../other.webp'}, {id: original.id}].map(fields => form({...listing, ...fields}))
   ];
   for (const body of bodies) assert.equal((await submit(body)).status, 400);
   assert.equal((await submit(form(listing, Buffer.alloc(600000)))).status, 413);
@@ -118,11 +118,13 @@ test('unknown tags, duplicates, stale edits and unchanged records do not write t
   assert.equal((await submit(form({...listing, tags: [999]}))).status, 400);
   assert.equal((await submit(form({...listing, url: original.url}))).status, 409);
   assert.equal((await submit(form({...listing, original: {...original, image: 'other.webp'}}, null))).status, 409);
+  assert.equal((await submit(form({...listing, original: {...original, submitted_on: '2000-01-01'}}, null))).status, 409);
   assert.equal((await submit(form({...listing, url: original.url, original}, null))).status, 400);
   assert.deepEqual(writes, []);
 });
 
 test('new merchant creates one commit, one new branch and one PR with controlled paths', async t => {
+  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-05-30T21:30:00-07:00')});
   const writes = services(t);
   const response = await submit(form());
   assert.equal(response.status, 201);
@@ -133,7 +135,7 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.equal(tree.base_tree, 'base');
   const record = JSON.parse(tree.tree[0].content);
   assert.match(record.id, /^[a-z0-9]{8}$/);
-  assert.deepEqual(record, {...listing, url: listing.url + '/', id: record.id, image: record.id + '.webp'});
+  assert.deepEqual(record, {...listing, url: listing.url + '/', id: record.id, image: record.id + '.webp', submitted_on: '2026-05-31'});
   assert.deepEqual(tree.tree.map(item => item.path), ['_data/merchants/' + record.id + '.json', 'assets/img/merchants/' + record.image]);
   assert.deepEqual(commit.parents, ['parent']);
   assert.equal(commit.tree, '/git/trees-sha');
@@ -141,20 +143,36 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.equal(pr.head, ref.ref.slice('refs/heads/'.length));
   assert.equal(pr.base, 'main');
   assert.ok(pr.body.includes('(' + site + '/listing_review.html?branch=' + encodeURIComponent(pr.head) + ')'));
+  for (const section of ['changes', 'decline']) {
+    assert.ok(pr.body.includes('(' + site + '/listing_review.html?branch=' + encodeURIComponent(pr.head) + '#' + section + ')'));
+  }
+  assert.ok(pr.body.includes(site + '/listing_guidelines.html'));
+  assert.match(pr.body, /redirects/);
+  assert.match(pr.body, /Pirate Chain publicly/);
+  assert.doesNotMatch(pr.body, /CI results|file changes|YYYY-MM-DD/);
 });
 
-test('edits preserve identity, image and history, and remove obsolete confirmations', async t => {
+test('destination edits preserve identity, image, history and the original submission date', async t => {
   const writes = services(t);
   const result = await submit(form({...listing, original}, null));
   assert.equal(result.status, 201);
   const {tree} = writes[0].body;
   assert.equal(tree.length, 1);
   assert.deepEqual(JSON.parse(tree[0].content), {
-    ...listing, url: listing.url + '/', id: original.id, image: original.image, legacy_tags: [31]
+    ...listing, url: listing.url + '/', id: original.id, image: original.image, legacy_tags: [31],
+    submitted_on: original.submitted_on
   });
 });
 
-test('image replacement uses the same ID and keeps an applicable confirmation', async t => {
+test('editing an imported merchant does not invent a submission date', async t => {
+  const source = {...original};
+  delete source.submitted_on;
+  const writes = services(t, {source});
+  assert.equal((await submit(form({...listing, original: source}, null))).status, 201);
+  assert.ok(!('submitted_on' in JSON.parse(writes[0].body.tree[0].content)));
+});
+
+test('image replacement keeps the same ID and date', async t => {
   const writes = services(t);
   const result = await submit(form({...listing, url: original.url, original}));
   assert.equal(result.status, 201);
