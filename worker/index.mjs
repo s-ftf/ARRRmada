@@ -36,7 +36,7 @@ async function readForm(request) {
   return form;
 }
 
-async function verify(token, env, site, ip) {
+async function verify(token, action, env, site, ip) {
   const invalid = () => new SubmissionError('Complete the verification again and resubmit.', 403);
   if (typeof token !== 'string' || !token || token.length > 2048) throw invalid();
   const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -45,7 +45,7 @@ async function verify(token, env, site, ip) {
   });
   if (!response.ok) throw new SubmissionError('Verification is unavailable. Try again later.', 503);
   const result = await response.json();
-  if (!result.success || result.hostname !== site.hostname || result.action !== 'listing') throw invalid();
+  if (result.success !== true || result.hostname !== site.hostname || result.action !== action) throw invalid();
 }
 
 export default {
@@ -62,7 +62,7 @@ export default {
     headers['Access-Control-Allow-Headers'] = 'Content-Type';
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
     if (request.method !== 'POST') return reply(405, {error: 'Use POST.'});
-    if (!env.GITHUB_TOKEN || (!maintain && !env.TURNSTILE_SECRET) || !env.SUBMISSIONS) {
+    if (!env.GITHUB_TOKEN || !env.TURNSTILE_SECRET || !env.SUBMISSIONS) {
       return reply(503, {error: 'Submissions are not configured yet.'});
     }
     try {
@@ -78,12 +78,19 @@ export default {
         let input;
         try { input = JSON.parse(await body.text()); }
         catch { throw new SubmissionError('Invalid maintenance request.'); }
-        const result = await maintenance(env, input);
-        return reply(result.number ? 201 : 200, result);
+        // The sign-in bootstrap only returns public settings. All submissions
+        // require a maintenance token before exchanging a code with GitHub.
+        const redirect = env.SITE_URL + '/maintenance.html';
+        if (input?.start === true && Object.keys(input).length === 1) {
+          return reply(200, {clientId: env.MAINTENANCE_CLIENT_ID, redirect});
+        }
+        await verify(input?.['cf-turnstile-response'], 'maintenance', env, site, ip);
+        const result = await maintenance(env, input, redirect);
+        return reply(201, result);
       }
       const form = await readForm(request);
       const submission = await parseSubmission(form);
-      await verify(form.get('cf-turnstile-response'), env, site, ip);
+      await verify(form.get('cf-turnstile-response'), 'listing', env, site, ip);
       await validateDirectory(env.SITE_URL, submission);
       const number = await proposeListing(env, submission);
       return reply(201, {number});

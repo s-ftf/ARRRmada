@@ -6,6 +6,7 @@ script: listing
 ---
 <section class="wrap listing"
          data-directory="{{ '/merchants.json' | relative_url }}"
+         data-covers="{{ site.data.browse.cover | join: ',' }}"
          data-images="{{ '/assets/img/merchants/' | relative_url }}"
          data-endpoint="{{ site.submission_url | escape }}"
          data-sitekey="{{ site.turnstile_site_key | escape }}"
@@ -36,39 +37,34 @@ script: listing
         </label>
         <div>
           <label for="listing-payment">How do customers pay with ARRR?</label>
-          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." aria-describedby="payment-help" required>
-          <p class="listing-note" id="payment-help">Your website must mention Pirate Chain publicly. A line such as “We accept Pirate Chain (ARRR) by invoice” works well.</p>
+          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." required>
         </div>
 
         <div>
-          <label for="listing-image">Your logo or photo <small id="image-rule">Required</small></label>
-          <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-status" required>
+          <label for="listing-image">Listing image <small id="image-rule">Required</small></label>
+          <p class="listing-note" id="image-help">For best results, use a <strong>1200 × 600 px</strong> landscape image (2:1).</p>
+          <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-help image-status" required>
           <button type="button" id="keep-image" hidden>Keep current image</button>
-          <p class="listing-note" id="image-status" role="status">PNG, JPEG or WebP up to 10 MB. The image is resized on your device.</p>
+          <p class="listing-note" id="image-status" role="status">PNG, JPEG or WebP up to 10 MB.</p>
         </div>
         <fieldset id="listing-tags" aria-describedby="tag-help">
-          <legend><span class="listing-row">Where should people find you? <small id="tag-count" role="status">0 / 6</small></span></legend>
-          <p class="listing-note" id="tag-help">Choose your primary section, then a subsection. Choose General if nothing else fits.</p>
-          <div id="placements"></div>
-          <button type="button" id="add-placement" hidden>+ Add another subsection</button>
-          <template id="placement">
-            <div class="placement">
-              <label><span>Primary section</span>
-                <select class="section-select" required>
-                  <option value="">Choose a section</option>
-                  {% for category in site.data.categories %}
-                    <option value="{{ category.id }}">{{ category.name | escape }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-              <label>Subsection
-                <select class="subsection-select" required disabled>
-                  <option value="">Choose a subsection</option>
-                </select>
-              </label>
-              <button type="button" class="remove-placement" hidden>Remove</button>
-            </div>
-          </template>
+          <legend>Where should people find you?</legend>
+          <p class="listing-note" id="tag-help">Choose one category and the subcategory that best describes your main offer. Choose General if none fits.</p>
+          <div class="placement">
+            <label>Category
+              <select class="section-select" id="primary-section" required>
+                <option value="">Choose a category</option>
+                {% for category in site.data.categories %}
+                  <option value="{{ category.id }}">{{ category.name | escape }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Subcategory
+              <select class="subsection-select" id="primary-subsection" required disabled>
+                <option value="">Choose a subcategory</option>
+              </select>
+            </label>
+          </div>
           <template id="tag-list">
             <select>
               {% for tag in site.data.tags %}
@@ -97,37 +93,84 @@ script: listing
               <input type="checkbox" required>
               Yes, I give ARRRmada permission to publish them on its website and in its public GitHub repository.
             </label>
-            <p class="listing-note">Your submission will be public on GitHub immediately. It will appear in the directory after approval. No GitHub account needed.</p>
           </fieldset>
           <div id="verification"></div>
           <p id="listing-error" role="alert" class="listing-alert" hidden></p>
         </div>
       </form>
       <div class="listing-actions">
+        <a class="listing-link preview-jump" href="#previews">Preview listing ↓</a>
         <button class="button" type="submit" form="listing-form" id="submit-listing">Submit listing</button>
         <span class="listing-note" role="status" id="submit-status"></span>
         <button class="button secondary" type="button" id="show-submission" aria-haspopup="dialog" hidden>View submission</button>
       </div>
     </div>
 
-    <aside class="listing-preview" aria-label="Listing preview">
-      <div class="eyebrow">LISTING PREVIEW</div>
-      <div class="listing-sample">
-        <div class="sample-image">
-          <img alt="" id="sample-image" hidden>
-          <svg id="image-placeholder" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="5" y="8" width="38" height="32" rx="3"/><circle cx="16" cy="18" r="4"/>
-            <path d="m5 35 10-8 8 6 11-12 9 10"/>
-          </svg>
-        </div>
-        <div class="sample-body">
-          <h2 id="sample-name">Your business</h2>
-          <a id="sample-url" class="listing-link" target="_blank" rel="noopener noreferrer"></a>
-          <p id="sample-description">Your description will appear here.</p>
-          <p id="sample-payment"></p>
-          <div class="sample-tags" id="sample-tags"></div>
+    <aside class="listing-preview" aria-labelledby="preview-title" id="previews">
+      <div>
+        <h2 class="eyebrow" id="preview-title">Listing preview</h2>
+        <div class="preview-slider">
+          <input id="preview-mode" type="range" min="0" max="1" step="1" value="1"
+                 aria-labelledby="preview-title" aria-controls="main-preview full-preview">
+          <span id="main-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z"/>
+            </svg>
+            Main listing
+          </span>
+          <span id="full-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="13" height="13" rx="1.5"/>
+              <path d="M2 7h12M4 10h8M4 12h5"/>
+            </svg>
+            Full listing
+          </span>
         </div>
       </div>
+      <section id="main-preview" aria-labelledby="main-label" hidden>
+        <div class="merchant">
+          <div class="merchant-heading">
+            <div class="art">
+              <img alt="" id="gallery-image" hidden>
+              {% include image-placeholder.html %}
+            </div>
+            <h3 class="visit">
+              <span id="gallery-name">Your business</span>
+              <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.5" fill="none"/>
+              </svg>
+            </h3>
+          </div>
+          <div class="tag-row">
+            <span class="tag" id="gallery-category">Category</span>
+            <span class="tag" id="gallery-tag">Subcategory</span>
+          </div>
+        </div>
+      </section>
+      <section id="full-preview" aria-labelledby="full-label">
+        <div class="listing-sample">
+          <div class="sample-image">
+            <img alt="" class="detail-image" id="sample-image" hidden>
+            {% include image-placeholder.html %}
+          </div>
+          <div class="detail-copy">
+            <h2 id="sample-name">Your business</h2>
+            <p class="detail-url" id="sample-url"></p>
+            <p id="sample-description" class="detail-description">Your description will appear here.</p>
+            <section id="sample-instructions" class="payment-instructions" hidden>
+              <h3>How to pay with ARRR</h3>
+              <p id="sample-payment"></p>
+            </section>
+            <div class="detail-actions">
+              <a class="button" id="sample-visit" target="_blank" rel="noopener noreferrer">Visit merchant ↗</a>
+              <a class="button secondary" href="#listing-form">Suggest an edit</a>
+            </div>
+            <div class="detail-actions" aria-hidden="true"><span>Copy listing link</span><span>Report an issue ↗</span></div>
+            {% include merchant-notice.html %}
+          </div>
+        </div>
+      </section>
+      <a class="listing-link preview-jump" href="#submit-listing">Back to submission ↑</a>
     </aside>
   </div>
 

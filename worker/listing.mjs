@@ -106,9 +106,8 @@ export async function parseSubmission(form) {
     url.href.length <= 500 && /^https?:\/\//i.test(record.url),
     'Enter a full HTTP or HTTPS address without credentials.');
   record.url = url.href;
-  check(Array.isArray(tags) && tags.length >= 1 && tags.length <= 6 &&
-    tags.every(id => Number.isSafeInteger(id) && id > 0) && new Set(tags).size === tags.length,
-    'Choose one to six distinct subsections.');
+  check(Array.isArray(tags) && tags.length === 1 && Number.isSafeInteger(tags[0]) && tags[0] > 0,
+    'Choose one subcategory.');
   record.tags = tags;
 
   const file = form.get('image');
@@ -131,8 +130,8 @@ export async function validateDirectory(site, {record, original}) {
     return response.json();
   }
   const [merchants, tags] = await Promise.all([read('merchants'), read('tags')]);
-  check(record.tags.every(id => tags.some(tag => tag.id === id)),
-    'A subsection has changed. Refresh the form and try again.');
+  check(tags.some(tag => tag.id === record.tags[0]),
+    'The subcategory has changed. Refresh the form and try again.');
   const duplicate = merchants.some(m => m.id !== original?.id && new URL(m.url).href === record.url);
   if (duplicate) throw new SubmissionError('This website is already listed. Suggest an edit from its listing.', 409);
   if (original && !merchants.some(m => m.id === original.id)) {

@@ -86,13 +86,13 @@ export async function proposeListing(env, {record, original, image, publicEmail}
   // The branch is known before GitHub assigns the PR number.
   const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
   const body = [
-    '- [ ] [Review this listing](' + guide + ') using the manual checklist and AI prompt.',
+    '- [ ] [Review this listing](' + guide + ') using the manual checklist and verify the AI report’s findings.',
     '- [ ] The domain and any redirects lead to the intended business without signs of phishing or malware.',
     '- [ ] The website works and its content adheres to the [listing guidelines](' + env.SITE_URL + '/listing_guidelines.html).',
     '- [ ] The site mentions Pirate Chain publicly and customers can pay with ARRR.',
-    '- [ ] The description, image, payment instructions and tags accurately represent the business.',
+    '- [ ] The description, image, payment instructions, category and subcategory accurately represent the business.',
     '',
-    'If you approve the listing, please leave a comment and merge this pull request. ' +
+    'If the listing meets the guidelines and the directory checks pass, merge this pull request. ' +
       (publicEmail ? 'For questions, contact the submitter at `' + publicEmail + '` (unverified).'
         : 'For more information, contact the merchant through their official website.')
   ].join('\n');
@@ -132,7 +132,9 @@ export async function openProposal(api, env, {branch, parent, tree, title, body}
     }
   }
 
-  const pull = await api('/pulls', {head: branch, base, title, body}, [422]);
+  const publicationNote = 'Once this pull request is merged, GitHub Pages will rebuild the site. ' +
+    'It may take a few minutes for the changes to appear on the live site.';
+  const pull = await api('/pulls', {head: branch, base, title, body: body + '\n\n' + publicationNote}, [422]);
   const number = pull?.number || await openPull();
   if (!number) throw new SubmissionError('GitHub could not open this pull request. Contact a maintainer.', 502);
   return number;

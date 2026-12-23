@@ -1,6 +1,9 @@
 ---
 layout: page
 title: Where to spend ARRR
+nav_title: Directory
+nav_icon: home
+nav_order: 1
 style: index
 script: index
 ---
@@ -20,9 +23,9 @@ script: index
   </div>
 </section>
 
-<section class="wrap directory" aria-label="Merchant directory">
+<section class="directory" aria-label="Merchant directory">
   <div class="interactive filters">
-    <div class="browse-heading">
+    <div class="wrap browse-heading">
       <h2>
         <img src="{{ '/assets/img/icons/anchor.svg' | relative_url }}" alt="" width="23" height="23">
         Browse merchants <span id="merchant-count" aria-hidden="true">({{ site.data.merchants | size }})</span>
@@ -46,7 +49,7 @@ script: index
         </div>
       </div>
     </div>
-    <div id="categories" role="group" aria-label="Merchant categories">
+    <div id="categories" class="wrap" role="group" aria-label="Merchant categories">
       {% for category in site.data.categories %}
         <button type="button" class="category" data-category="{{ category.id }}" data-legacy="{{ category.legacy_ids | join: ',' }}" aria-pressed="false">
           <span>{{ category.name | escape }}</span><small></small>
@@ -54,8 +57,8 @@ script: index
         </button>
       {% endfor %}
     </div>
-    <div id="section-tags" role="group" aria-label="Tags in this category" hidden>
-      <button type="button" id="section-all" aria-pressed="true">All in this section</button>
+    <div id="section-tags" class="wrap" role="group" aria-label="Tags in this category" hidden>
+      <button type="button" id="section-all" aria-pressed="true">All in this category</button>
       {% for tag in site.data.tags %}
         <button type="button" data-tag="{{ tag.id }}" data-section="{{ tag.category }}" data-legacy="{{ tag.legacy_ids | join: ',' }}"
                 data-aliases="{{ tag.aliases | join: ' ' | escape }}" aria-pressed="false" hidden>
@@ -64,7 +67,7 @@ script: index
       {% endfor %}
     </div>
   </div>
-  <div class="listings">
+  <div class="wrap listings">
     <span id="result-status" role="status"></span>
     <div id="selection" hidden>
       <button type="button" id="clear-search" hidden></button>
@@ -86,14 +89,16 @@ script: index
 
 <dialog id="details" aria-labelledby="detail-name">
   <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
-  <img alt="" id="detail-image">
+  <img alt="" id="detail-image" class="detail-image">
   <div class="detail-copy">
     <h2 id="detail-name"></h2>
-    <p id="detail-url"></p>
-    <p id="detail-description"></p>
-    <p id="detail-payment"></p>
+    <p id="detail-url" class="detail-url"></p>
+    <p id="detail-description" class="detail-description"></p>
+    <section id="payment-instructions" class="payment-instructions" hidden>
+      <h3>How to pay with ARRR</h3>
+      <p id="detail-payment"></p>
+    </section>
     <p id="detail-submitted" hidden>Submitted on <time></time></p>
-    <p class="detail-notice">ARRRmada does not endorse this business. Check current payment options with the merchant. <a href="{{ '/listing_guidelines.html' | relative_url }}">Listing guidelines</a></p>
     <div class="detail-actions">
       <a class="button" id="detail-visit" target="_blank" rel="noopener noreferrer">Visit merchant ↗</a>
       <a class="button secondary" id="detail-edit" href="{{ '/listing_tool.html' | relative_url }}">Suggest an edit</a>
@@ -103,5 +108,6 @@ script: index
       <a id="report" href="{{ site.repo }}/issues/new">Report an issue ↗</a>
     </div>
     <input id="share-url" readonly aria-label="Listing link" hidden>
+    {% include merchant-notice.html %}
   </div>
 </dialog>

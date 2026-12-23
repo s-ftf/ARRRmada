@@ -13,10 +13,10 @@ Current records {{ '/merchants.json' | absolute_url }}
 Submission form {{ '/listing_tool.html' | absolute_url }}
 Listing guidelines {{ '/listing_guidelines.html' | absolute_url }}
 Repository {{ site.repo }}
-Sections {{ '/categories.json' | absolute_url }}
-Subsections {{ '/tags.json' | absolute_url }}
+Categories {{ '/categories.json' | absolute_url }}
+Subcategories {{ '/tags.json' | absolute_url }}
 
-Active sections and subsection IDs
+Active categories and subcategory IDs
 {% for section in site.data.categories -%}
 {{ section.name }} — {% assign options = site.data.tags | where: 'category', section.id %}{% for tag in options %}{{ tag.id }} {{ tag.name }}{% unless forloop.last %}, {% endunless %}{% endfor %}
 {% endfor %}
@@ -34,7 +34,7 @@ Review each area
 
 Prefer a page that explicitly lists ARRR as a payment option. A general mention can meet the public mention requirement but does not prove acceptance. Separately check how a customer pays with ARRR or requests an invoice and compare the steps with the submission. Never test with funds.
 
-4. Listing quality. Compare the business name, description, image and payment instructions with the website. Check for duplicate listings. Recommend one primary section and subsection, then at most five relevant additional subsections. Use the current names and IDs above. Check any material changes against the published listing. The submission date records when a listing was requested and implies no endorsement.
+4. Listing quality. Compare the business name, description, image and payment instructions with the website. Check for duplicate listings. Identify the main product or service and recommend exactly one category and one matching subcategory using the current names and tag IDs above. Explain the fit. Flag missing, multiple or unknown IDs in the tags array. Check that the image is legible in the 2:1 gallery and details previews. Check any material changes against the published listing. The submission date records when a listing was requested and implies no endorsement.
 
 Return a concise advisory report
 Start with the review date (UTC), PR, revision if known, merchant, offer and most important concerns. For each area give a finding, your assessment, confidence, dated supporting links and limitations. Separate observations from inference. Use safe source or report links, never clickable suspected threats. Mark unavailable, stale or blocked checks explicitly as unverified and say why. Never invent results or citations.

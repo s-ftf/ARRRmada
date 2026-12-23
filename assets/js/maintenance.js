@@ -1,8 +1,10 @@
-import { plan, nextTagId } from './maintenance-model.js';
+import { plan, suggestCategoryId, nextTagId, maxTagId } from './maintenance-model.js';
 import { resize } from './merchant-image.js';
+import { renderTurnstile } from './turnstile.js';
 
 const el = id => document.getElementById(id);
 const page = document.querySelector('.maintenance');
+const configured = page.dataset.endpoint && page.dataset.sitekey;
 const form = el('editor');
 const fields = el('fields');
 const status = el('status');
@@ -11,7 +13,7 @@ const callback = new URLSearchParams(location.search);
 if (callback.has('code') || callback.has('state') || callback.has('error')) {
   history.replaceState(null, '', location.pathname);
 }
-let source, result, actions = [];
+let source, result, verification, actions = [];
 
 function node(tag, content, className) {
   const item = document.createElement(tag);
@@ -61,7 +63,8 @@ function hint(value, parent = fields) {
 }
 
 function render(next) {
-  if (new Blob([JSON.stringify(next)]).size > 3 * 1024 * 1024 - 1024) {
+  // Reserve space for the OAuth fields and the Turnstile token.
+  if (new Blob([JSON.stringify(next)]).size > 3 * 1024 * 1024 - 4096) {
     throw new Error('This proposal is too large. Submit the existing actions first.');
   }
   const preview = plan(source, next);
@@ -96,7 +99,13 @@ function render(next) {
   el('impact').textContent = !actions.length ? '' : !changed.length ? 'These actions cancel each other out.' :
     [changed.includes('categories') && 'Categories', changed.includes('tags') && 'Tags',
       count && (count + (count === 1 ? ' merchant' : ' merchants'))].filter(Boolean).join(' · ');
-  el('submit').disabled = !changed.length || !form.hidden || !page.dataset.endpoint || source.revision === 'local';
+}
+
+function prepareSubmission() {
+  el('submit').disabled = !result.changed.length || !configured || source.revision === 'local';
+  if (configured && actions.length && !verification) {
+    verification = renderTurnstile(page.dataset.sitekey, 'maintenance', source.revision === 'local', message);
+  }
 }
 
 function closeEditor() {
@@ -104,7 +113,7 @@ function closeEditor() {
   el('choices').hidden = false;
   el('action-title').textContent = 'New action';
   for (const control of el('actions').querySelectorAll('button')) control.disabled = false;
-  el('submit').disabled = !result.changed.length || !page.dataset.endpoint || source.revision === 'local';
+  prepareSubmission();
   el('action-title').focus();
 }
 
@@ -113,24 +122,22 @@ function categoryFields(data, a, row) {
     const remaining = data.categories.filter(c => c !== row);
     if (!remaining.length) throw new Error('The directory needs at least one category.');
     select('Move tags and listings to', 'target', remaining, a.target);
-    hint('The two General tags will merge. Listings keep their other tags.');
+    hint('The two General tags will merge. Other tags move with their listings.');
     return;
   }
   const name = input('Category name', 'name', a.name ?? row?.name ?? '', 52);
   if (!row) {
-    const slug = input('Category ID', 'id', a.id || '', 60);
+    const slug = input('Category ID', 'id', a.id || suggestCategoryId(data, name.value), 60);
     slug.pattern = '[a-z][a-z0-9]*(?:\\x2d[a-z0-9]+)*';
     let custom = !!a.id;
     slug.oninput = () => { custom = !!slug.value; };
-    name.oninput = () => {
-      if (!custom) slug.value = name.value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
-        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    name.oninput = slug.onblur = () => {
+      if (!custom) slug.value = suggestCategoryId(data, name.value);
     };
-    hint('This permanent ID is used in links. A General tag will be added automatically.');
   } else {
     hint('The category keeps its ID (' + row.id + '). Renaming it also updates its General tag.');
   }
-  input('Examples shown in the directory', 'hint', a.hint ?? row?.hint ?? '', 90).placeholder = 'e.g. Cards, stationery, art prints';
+  input('Examples shown below the category name', 'hint', a.hint ?? row?.hint ?? '', 90).placeholder = 'e.g. Cards, stationery, art prints';
 }
 
 function tagFields(data, a, row) {
@@ -142,6 +149,12 @@ function tagFields(data, a, row) {
     return;
   }
   const name = input('Tag name', 'name', a.name ?? row?.name ?? '', 60);
+  if (!row) {
+    const min = nextTagId(data);
+    const id = input('Tag ID', 'newId', a.newId ?? min, 10, 'number');
+    id.min = min;
+    id.max = maxTagId;
+  }
   const category = select('Category', 'category', data.categories, a.category ?? row?.category);
   if (row?.general) {
     name.readOnly = true;
@@ -163,15 +176,10 @@ function merchantFields(data, a, row) {
   input('Website', 'url', m.url, 500, 'url');
   input('Description', 'description', m.description.trim(), 160, 'textarea');
   input('ARRR payment instructions', 'payment', m.payment || '', 160, 'textarea', false);
-  select('Primary tag', 'tags', data.tags, m.tags[0]);
-  const extra = node('details');
-  extra.open = m.tags.length > 1;
-  extra.append(node('summary', 'Additional tags (' + (m.tags.length - 1) + ' of 5)'));
-  for (let i = 1; i < 6; i++) select('Additional tag ' + i, 'tags', data.tags, m.tags[i], extra, false);
-  extra.onchange = () => {
-    const count = [...extra.querySelectorAll('select')].filter(s => s.value).length;
-    extra.querySelector('summary').textContent = 'Additional tags (' + count + ' of 5)';
-  };
+  const categories = new Map(data.categories.map(item => [item.id, item.name]));
+  select('Category and subcategory', 'tags', data.tags.map(tag => ({
+    id: tag.id, name: categories.get(tag.category) + ' › ' + (tag.general ? 'General' : tag.name)
+  })), m.tags[0]);
   const display = node('details');
   display.append(node('summary', 'Listing image'));
   const photo = node('img', '', 'photo');
@@ -182,7 +190,7 @@ function merchantFields(data, a, row) {
   const upload = node('input');
   Object.assign(upload, {type: 'file', accept: 'image/jpeg,image/png,image/webp'});
   field('Replace image (optional)', upload, display);
-  hint('JPEG, PNG or WebP up to 10 MB. Only upload images you can publish.', display);
+  hint('Use a 1200 × 600 px image if possible. JPEG, PNG or WebP up to 10 MB. Only upload images you can publish.', display);
   const replacement = node('input');
   Object.assign(replacement, {type: 'hidden', name: 'replacement', value: a.changes?.image || ''});
   const revert = button('Keep previous image', () => {
@@ -221,7 +229,7 @@ function merchantFields(data, a, row) {
   display.append(label);
   cover.onchange = () => { photo.style.objectFit = cover.checked ? 'cover' : 'contain'; };
   cover.onchange();
-  fields.append(extra, display);
+  fields.append(display);
 }
 
 function start(type, index = actions.length) {
@@ -272,15 +280,16 @@ function start(type, index = actions.length) {
     const values = new FormData(form);
     const next = {type, note: values.get('note').trim()};
     if (selected) next.id = selected.id;
-    if (verb === 'add') next.newId = action.newId ?? nextTagId(data);
     if (verb === 'remove') {
       if (group === 'tag') next.target = Number(values.get('target'));
       if (group === 'category') next.target = values.get('target');
     } else if (group === 'category') {
+      if (!selected) next.newId = action.newId ?? nextTagId(data);
       next.id = selected?.id || values.get('id');
       next.name = values.get('name');
       next.hint = values.get('hint');
     } else if (group === 'tag') {
+      if (!selected) next.newId = Number(values.get('newId'));
       next.category = values.get('category') ?? selected.category;
       next.name = values.get('name');
       next.aliases = values.get('aliases');
@@ -290,8 +299,8 @@ function start(type, index = actions.length) {
         const value = values.get(key).trim();
         if (value !== (selected[key] || '').trim()) changes[key] = value;
       }
-      const tags = values.getAll('tags').filter(Boolean).map(Number);
-      if (String(tags) !== String(selected.tags)) changes.tags = tags;
+      const tag = Number(values.get('tags'));
+      if (tag !== selected.tags[0]) changes.tags = [tag];
       if (values.get('replacement')) changes.image = values.get('replacement');
       if (values.has('cover') !== data.cover.includes(selected.id)) changes.cover = values.has('cover');
       next.changes = changes;
@@ -328,7 +337,9 @@ const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
 const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 
 async function signIn() {
-  if (!form.hidden || !result.changed.length) return;
+  if (el('submit').disabled || !form.hidden || !result.changed.length) return;
+  const token = verification?.token();
+  if (!token) return message('Complete the verification before signing in to GitHub.');
   page.querySelector('.workspace').inert = true;
   message('Connecting to GitHub…');
   try {
@@ -338,7 +349,8 @@ async function signIn() {
     }
     const state = random(), verifier = random();
     const challenge = encode(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-    sessionStorage.setItem(draftKey, JSON.stringify({actions, revision: source.revision, verifier, state}));
+    // Keep the single-use token with the draft only for this same-tab redirect.
+    sessionStorage.setItem(draftKey, JSON.stringify({actions, revision: source.revision, verifier, state, token}));
     const query = new URLSearchParams({client_id: clientId, redirect_uri: redirect, state,
       code_challenge: challenge, code_challenge_method: 'S256'});
     location.assign('https://github.com/login/oauth/authorize?' + query);
@@ -355,7 +367,7 @@ async function load() {
   const workspace = page.querySelector('.workspace');
   workspace.hidden = false;
   render([]);
-  message(page.dataset.endpoint ? '' : 'Maintenance submissions are disabled on this site.');
+  message(configured ? '' : 'Maintenance submissions are disabled on this site.');
   for (const control of document.querySelectorAll('[data-action]')) control.onclick = () => start(control.dataset.action);
   el('cancel').onclick = closeEditor;
   el('submit').onclick = signIn;
@@ -363,7 +375,7 @@ async function load() {
     el('submit-area').querySelector('p:last-child').textContent = 'Local preview. Submit proposals from the published directory.';
     return;
   }
-  if (!callback.has('state') && !callback.has('code') && !callback.has('error')) return;
+  if (!configured || (!callback.has('state') && !callback.has('code') && !callback.has('error'))) return;
 
   const draft = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
   if (!draft || draft.state !== callback.get('state')) throw new Error('GitHub sign-in could not be verified. Please start again.');
@@ -374,7 +386,7 @@ async function load() {
   message('Checking GitHub access and opening the pull request…');
   workspace.inert = true;
   try {
-    const {number} = await request({code: callback.get('code'), verifier: draft.verifier,
+    const {number} = await request({code: callback.get('code'), verifier: draft.verifier, 'cf-turnstile-response': draft.token,
       revision: draft.revision, actions: draft.actions});
     if (!Number.isSafeInteger(number)) throw new Error('No pull request number returned. Check open pull requests.');
     workspace.querySelector('.composer').hidden = el('submit-area').hidden = true;
@@ -389,4 +401,8 @@ async function load() {
   }
 }
 
-load().catch(error => message(error.message));
+load().catch(error => {
+  // A canceled sign-in or expired token leaves the proposal available for retry.
+  if (actions.length) prepareSubmission();
+  message(error.message);
+});

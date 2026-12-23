@@ -51,7 +51,7 @@ script: review
 
     <section id="review">
       <h2><span>Step 2</span> Review the listing</h2>
-      <p>Before approving a listing, check that it meets the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
+      <p>Check that the submission meets the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
       <div class="review-options" role="group" aria-label="Review methods" hidden>
         <button type="button" aria-controls="manual">Manual review</button>
         <button type="button" aria-controls="prompt">AI review prompt</button>
@@ -59,8 +59,22 @@ script: review
 
       <div class="review-panel" id="manual">
         <h3>What to check</h3>
-        <p id="manual-files" hidden>The submitted file changes can be viewed <a data-pr-tab="/files">here</a>.</p>
         <p id="manual-load" hidden><button type="button" class="load-reference">Load a PR</button> to view the submitted listing and file changes.</p>
+
+        <h4>Protect your machine</h4>
+        <p>Connect to a trusted VPN before you start. Use an up-to-date browser in a sandbox or disposable virtual machine, with no saved logins or wallet extensions.</p>
+        <details class="prompt-box vm-setup">
+          <summary id="vm-prompt-title">Disposable VM prompt</summary>
+          {% capture vm_prompt %}{% include vm-prompt.txt %}{% endcapture %}
+          <textarea id="vm-prompt" aria-labelledby="vm-prompt-title" readonly rows="8" spellcheck="false">{{ vm_prompt | strip | escape }}</textarea>
+          <div class="prompt-actions">
+            <button type="button" class="button" data-copy="vm-prompt" hidden>Copy VM prompt</button>
+            <span role="status"></span>
+          </div>
+        </details>
+
+        <h4>Review the AI report</h4>
+        <p>Run the <a id="prompt-link" href="#prompt">AI review prompt</a> with your preferred AI agent. Read the generated report and check the evidence it cites.</p>
 
         <h4>Visitor safety</h4>
         <p>Check <bdi id="review-domain">the domain</bdi> and any redirects for lookalikes, phishing and malware before visiting.</p>
@@ -71,27 +85,27 @@ script: review
         </ul>
 
         <h4>Merchant site content</h4>
-        <p>Use an up-to-date browser in a sandbox or disposable virtual machine, with no saved logins or wallet extensions. If the safety checks raise no concerns, visit the site and compare its content with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
+        <p>If the safety checks raise no concerns, visit the site and compare its content with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
         <p id="proposed-site" hidden><a id="proposed-url" target="_blank" rel="noopener noreferrer nofollow"></a></p>
 
         <h4>Pirate Chain listing</h4>
-        <p>Look for <strong>Pirate Chain</strong>, <strong>PirateChain</strong>, <strong>ARRR</strong> or <strong>ARRRmada</strong> on a public page or badge. Check how customers pay at checkout or request an invoice. Don’t connect a wallet or send funds.</p>
+        <p>Confirm that the merchant’s public website says it accepts ARRR and explains how to pay at checkout.</p>
 
         <h4>Listing details</h4>
-        <p>Compare the submitted image, description, payment instructions and tags with what you saw on the merchant’s site.</p>
-        <div id="proposal-preview" data-tags="{{ site.data.tags | jsonify | escape }}" hidden>
+        <p>Check that the submitted listing matches the website content.</p>
+        <div id="proposal-preview" data-tags="{{ site.data.tags | jsonify | escape }}" data-categories="{{ site.data.categories | jsonify | escape }}" hidden>
           <strong id="proposed-name"></strong>
           <dl>
             <dt>Description</dt><dd id="proposed-description"></dd>
             <dt>Pay with ARRR</dt><dd id="proposed-payment"></dd>
-            <dt>Tags</dt><dd id="proposed-tags"></dd>
+            <dt>Category and subcategory</dt><dd id="proposed-tags"></dd>
             <dt id="proposed-date-label" hidden>Submitted on</dt><dd id="proposed-date" hidden></dd>
           </dl>
           <a id="proposed-image" target="_blank" rel="noopener noreferrer" hidden>View image on GitHub ↗</a>
         </div>
       </div>
 
-      <div class="prompt-box" id="prompt" data-repo="{{ site.repo | escape }}">
+      <div class="prompt-box" id="prompt" tabindex="-1" data-repo="{{ site.repo | escape }}">
         <h3>AI review prompt</h3>
         <p><span id="prompt-load" hidden><button type="button" class="load-reference">Load a PR</button> to fill in the prompt. </span>Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
         <noscript>Copy the template below and replace the bracketed lines with the PR link and complete proposed merchant JSON.</noscript>
@@ -112,9 +126,9 @@ script: review
 
     <section id="decision">
       <h2><span>Step 3</span> Make a decision</h2>
-      <p>After both reviews, choose a response for <a id="decision-pr" data-pr-tab="">this pull request</a>.</p>
+      <p>After reviewing the listing, choose how to handle <a id="decision-pr" data-pr-tab="">this pull request</a>.</p>
       <div class="review-options" role="group" aria-label="Decision instructions" hidden>
-        <button type="button" aria-controls="approve">Approve</button>
+        <button type="button" aria-controls="approve">Merge</button>
         <button type="button" aria-controls="changes">Request changes</button>
         <button type="button" aria-controls="decline">Decline</button>
       </div>
@@ -122,16 +136,8 @@ script: review
       <p class="review-docs" id="pr-help" hidden><button type="button" class="load-reference">Load a PR</button> for direct GitHub links.</p>
 
       <div class="review-panel" id="approve">
-        <h3>Approve and merge</h3>
-        <ol>
-          <li>If approval is required, open <a data-pr-tab="/files">Files changed</a> → <strong>Review changes → Approve → Submit review</strong>.</li>
-          <li>Post an <a data-pr-tab="#new_comment_form">approval comment</a>, then select <strong>Merge pull request → Confirm merge</strong> in the <a data-pr-tab="">PR conversation</a>.</li>
-        </ol>
-        <blockquote><span>This listing meets ARRRmada’s guidelines. Approved for publication.</span></blockquote>
-        <div class="prompt-actions">
-          <button type="button" id="copy-approval" class="button secondary" hidden>Copy comment</button>
-          <span role="status"></span>
-        </div>
+        <h3>Merge the listing</h3>
+        <p>Once the listing meets the guidelines and the directory checks pass, open the <a data-pr-tab="">PR conversation</a>. Select <strong>Merge pull request</strong>, then <strong>Confirm merge</strong>. GitHub Pages will publish the update automatically.</p>
       </div>
 
       <div class="review-panel" id="changes">
@@ -142,7 +148,7 @@ script: review
             <option value="">Missing Pirate Chain mention</option>
             <option value="How do customers pay with ARRR? Please share your checkout or invoice instructions so we can finish reviewing your listing.">Unclear payment instructions</option>
             <option value="We couldn’t open the website in your listing. Could you check the link and send us the correct public URL?">Website unavailable</option>
-            <option value="The listing details don’t match your website. Could you confirm which description, image and tags best represent your business?">Listing details don’t match</option>
+            <option value="The listing details don’t match your website. Could you confirm which description, image and category best represent your business?">Listing details don’t match</option>
           </select>
         </label>
         <blockquote><span>We couldn’t find Pirate Chain on your website. Could you add a note about paying with ARRR or send us the link if it’s already there?</span><span id="question-link"></span></blockquote>

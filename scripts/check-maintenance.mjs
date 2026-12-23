@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, nextTagId, PlanError } from '../assets/js/maintenance-model.js';
+import { plan, suggestCategoryId, nextTagId, PlanError } from '../assets/js/maintenance-model.js';
 import worker from '../worker/index.mjs';
 
 const site = 'https://demo.example/site';
 const env = {
   SITE_URL: site, REPOSITORY: 'org/repo', BASE_BRANCH: 'main',
+  TURNSTILE_SECRET: 'verification-secret',
   GITHUB_TOKEN: 'repo-secret', MAINTENANCE_CLIENT_ID: 'client', MAINTENANCE_CLIENT_SECRET: 'client-secret',
   SUBMISSIONS: {limit: async () => ({success: true})}
 };
@@ -21,7 +22,7 @@ const source = {
   ],
   merchants: [
     {id: 'ABCD1234', name: 'Store', description: 'Books', url: 'https://store.example/', image: 'store.webp',
-      payment: 'Ask', submitted_on: '2025-01-01', tags: [1, 2, 3, 4], legacy_tags: [8]},
+      payment: 'Ask', submitted_on: '2025-01-01', tags: [1], legacy_tags: [8]},
     {id: 'BCDE2345', name: 'Flights', description: 'Air', url: 'https://air.example/', image: 'air.webp', tags: [3]}
   ],
   cover: ['BCDE2345']
@@ -33,10 +34,11 @@ const changes = [
   {type: 'edit-tag', id: 14, name: 'Painting & "drawing"', category: 'craft', aliases: 'ink, Ink'},
   {type: 'remove-tag', id: 1, target: 3},
   {type: 'remove-category', id: 'a-shop', target: 'travel'},
-  {type: 'edit-merchant', id: 'ABCD1234', changes: {tags: [14, 3], payment: 'Invoice'}, note: 'Ask @owner about #98'},
+  {type: 'edit-merchant', id: 'ABCD1234', changes: {tags: [14], payment: 'Invoice'}, note: 'Ask @owner about #98'},
   {type: 'remove-merchant', id: 'BCDE2345', note: 'Closed'}
 ];
-const payload = {actions: changes, revision, code: 'test-code', verifier: 'a'.repeat(43)};
+const payload = {actions: changes, revision, code: 'test-code', verifier: 'a'.repeat(43), 'cf-turnstile-response': 'challenge'};
+const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 test('all eight actions share one ordered preview without changing the input', () => {
   const original = structuredClone(source);
@@ -49,12 +51,35 @@ test('all eight actions share one ordered preview without changing the input', (
   assert.deepEqual(directory.categories[0].legacy_ids, [12]);
   assert.deepEqual(directory.tags[0].legacy_ids, [1, 8]);
   assert.deepEqual(directory.tags[1].legacy_ids, [2]);
-  assert.deepEqual(directory.merchants[0].tags, [14, 3]);
+  assert.deepEqual(directory.merchants[0].tags, [14]);
   assert.equal(directory.merchants[0].submitted_on, source.merchants[0].submitted_on);
   assert.deepEqual(directory.merchants[0].legacy_tags, [8]);
   assert.deepEqual(directory.cover, []);
-  assert.deepEqual(plan(source, changes.slice(4, 6)).directory.merchants[0].tags, [3, 4]);
+  assert.deepEqual(plan(source, changes.slice(4, 6)).directory.merchants[0].tags, [3]);
+  const general = structuredClone(source);
+  general.merchants[0].tags = [2];
+  assert.deepEqual(plan(general, changes.slice(4, 6)).directory.merchants[0].tags, [4]);
   assert.throws(() => plan(source, changes.slice(1)), /Action 1/);
+});
+
+test('category IDs have usable defaults and avoid reserved or previously proposed IDs', () => {
+  assert.equal(suggestCategoryId(source, ''), 'new-category');
+  assert.equal(suggestCategoryId(source, 'Cafés & Tea'), 'cafes-tea');
+  assert.equal(suggestCategoryId(source, '3D printing'), 'category-3d-printing');
+  assert.equal(suggestCategoryId(source, 'Yes'), 'category-yes');
+  const {directory} = plan(source, [{...changes[0], id: 'travel-2'}]);
+  assert.equal(suggestCategoryId(directory, 'Travel!'), 'travel-3');
+  assert.equal(suggestCategoryId(directory, '1'.repeat(52)).length, 60);
+});
+
+test('a custom tag ID is reserved for later actions and advances the next suggestion', () => {
+  const add = {...changes[1], category: 'travel', newId: 21};
+  const {directory} = plan(source, [add, {...changes[6], changes: {tags: [21]}}]);
+  assert.equal(directory.merchants[0].tags[0], 21);
+  assert.equal(nextTagId(directory), 22);
+  for (const newId of [12, 13.5, 2147483647]) {
+    assert.throws(() => plan(source, [{...add, newId}]), /tag ID/);
+  }
 });
 
 test('rejects invalid targets, forged paths, duplicates, unsafe fields and submission date edits', () => {
@@ -64,9 +89,10 @@ test('rejects invalid targets, forged paths, duplicates, unsafe fields and submi
     {...changes[1], category: 'travel', name: 'BOOKS'}, {...changes[1], category: 'travel', aliases: 'two\nlines'},
     {type: 'remove-category', id: 'travel', target: 'travel'},
     {type: 'remove-tag', id: 2, target: 3}, {type: 'remove-tag', id: 1, target: 99},
-    {type: 'remove-tag', id: 1, target: 1}, {...changes[7], note: 'A\n# Header'},
+    {type: 'remove-tag', id: 1, target: 1}, {...changes[7], note: 'A\n\u0000'},
+    {...changes[7], note: 'A\n' + 'b'.repeat(499)}, {...changes[7], note: 'A\n\u202eB'},
     ...[{image: '../../file'}, {id: '../user'}, {review_type: 'approved'}, {note: 'Private'},
-      {tags: []}, {tags: [1, 1]}, {tags: [1, 14]},
+      {tags: []}, {tags: [1, 1]}, {tags: [1, 3]}, {tags: [14]},
       {url: 'https://air.example'}, {url: 'https://me:pass@example.com'}, {url: 'javascript:x'},
       {submitted_on: '2025-05-01'}, {submitted_on: ''},
       {name: 'Store'}].map(fields => ({...changes[6], changes: fields}))
@@ -84,6 +110,11 @@ function send(body, params = {}, settings = env) {
 function mock(t, {permission = 'write', user = 123, current = revision, published = revision, existing = []} = {}) {
   const writes = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === siteverify) {
+      assert.equal(init.body.get('secret'), env.TURNSTILE_SECRET);
+      assert.equal(init.body.get('response'), 'challenge');
+      return Response.json({success: true, hostname: 'demo.example', action: 'maintenance'});
+    }
     if (url === site + '/maintenance.json') return Response.json({...source, revision: published});
     if (url === 'https://github.com/login/oauth/access_token') {
       assert.equal(init.body.get('client_secret'), env.MAINTENANCE_CLIENT_SECRET);
@@ -122,8 +153,31 @@ test('only public OAuth settings are returned, with origin and configuration che
   assert.deepEqual(await (await send({start: true})).json(), {clientId: 'client', redirect: site + '/maintenance.html'});
   assert.equal((await send(payload, {headers: {Origin: 'https://evil.example'}})).status, 403);
   assert.equal((await send(payload, {}, {...env, MAINTENANCE_CLIENT_SECRET: ''})).status, 503);
-  assert.equal((await send({...payload, verifier: ''})).status, 403);
+  assert.equal((await send(payload, {}, {...env, TURNSTILE_SECRET: ''})).status, 503);
+  for (const token of [undefined, '', 123, 'x'.repeat(2049)]) {
+    assert.equal((await send({...payload, 'cf-turnstile-response': token})).status, 403);
+  }
+  assert.equal((await send({...payload, start: true, 'cf-turnstile-response': undefined})).status, 403);
   assert.equal(network.mock.callCount(), 0);
+});
+
+test('maintenance rejects invalid Turnstile responses before contacting GitHub', async t => {
+  const network = t.mock.method(globalThis, 'fetch', assert.fail);
+  for (const invalid of [{success: false}, {hostname: 'other.example'}, {action: 'listing'}]) {
+    network.mock.mockImplementationOnce(async () => Response.json({
+      success: true, hostname: 'demo.example', action: 'maintenance', ...invalid
+    }));
+    assert.equal((await send(payload)).status, 403);
+  }
+  network.mock.mockImplementationOnce(async () => new Response(null, {status: 503}));
+  assert.equal((await send(payload)).status, 503);
+  assert.deepEqual(network.mock.calls.map(call => call.arguments[0]), Array(4).fill(siteverify));
+});
+
+test('maintenance still requires GitHub sign-in after Turnstile verification', async t => {
+  const writes = mock(t);
+  assert.equal((await send({...payload, verifier: ''})).status, 403);
+  assert.deepEqual(writes, []);
 });
 
 for (const [options, expected] of [[{permission: 'read'}, 403], [{user: 321}, 403],
@@ -139,6 +193,15 @@ test('invalid action at the end of a batch prevents all writes', async t => {
   const writes = mock(t);
   assert.equal((await send({...payload, actions: [...changes, changes.at(-1)]})).status, 400);
   assert.deepEqual(writes, []);
+});
+
+test('multiline notes stay quoted in the pull request and out of directory files', async t => {
+  const writes = mock(t);
+  const actions = [{...changes[7], note: 'First line\r\n# Follow up\n\nAsk @owner'}];
+  assert.equal(plan(source, actions).steps[0].note, 'First line\n# Follow up\n\nAsk @owner');
+  assert.equal((await send({...payload, actions})).status, 201);
+  assert.ok(writes.at(-1).body.includes('\n   > First line  \n   > &#35; Follow up  \n   >   \n   > Ask &#64;owner'));
+  assert.doesNotMatch(JSON.stringify(writes[0].tree), /First line|Follow up|owner/);
 });
 
 test('builds a single reviewed proposal with server-selected paths, replacements and public notes', async t => {
@@ -160,6 +223,7 @@ test('builds a single reviewed proposal with server-selected paths, replacements
   assert.equal(pr.base, 'main');
   assert.match(pr.body, /writer/);
   assert.match(pr.body, /Closed/);
+  assert.match(pr.body, /\n\nOnce this pull request is merged, GitHub Pages will rebuild the site\. .*a few minutes.*live site\.$/);
   assert.doesNotMatch(JSON.stringify(tree.tree), /Closed|Ask @owner/);
   assert.doesNotMatch(pr.body, /@owner|#98|impostor|secret/);
 });

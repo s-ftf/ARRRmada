@@ -110,7 +110,7 @@ function review(login, steps, tree) {
     'Directory maintenance proposed by [**' + login + '**](https://github.com/' + login + ').',
     'GitHub write access verified at submission. ' + tree.length + ' file(s) affected.', '',
     ...steps.map(({summary, note}, i) => (i + 1) + '. ' + literal(summary) +
-      (note ? '\n   > ' + literal(note) : '')),
+      (note ? '\n   > ' + literal(note).replaceAll('\n', '  \n   > ') : '')),
     '', '### Review before merging',
     '- [ ] Review the proposed actions, including any replacements and removals.',
     '- [ ] Independently verify changes to merchant websites and payment instructions.',
@@ -120,9 +120,7 @@ function review(login, steps, tree) {
   return body;
 }
 
-export async function maintenance(env, input) {
-  const redirect = env.SITE_URL + '/maintenance.html';
-  if (input?.start === true) return {clientId: env.MAINTENANCE_CLIENT_ID, redirect};
+export async function maintenance(env, input, redirect) {
   const api = github(env);
   const {actions, revision} = input || {};
   if (!Array.isArray(actions) || !actions.length || typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)) {

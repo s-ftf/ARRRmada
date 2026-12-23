@@ -18,15 +18,14 @@
   const sectionOf = id => tags.get(id).dataset.section;
   const records = [...directory.querySelectorAll('.merchant')].map(card => {
     const name = card.querySelector('h3 span').textContent;
-    const url = card.querySelector('.visit').href;
-    const ids = card.dataset.tags.split(',');
-    // A merchant can offer several things in a single section. Count it once.
-    const sections = new Set(ids.map(sectionOf));
+    const url = card.dataset.url;
+    const tag = card.querySelector('[data-tag]').dataset.tag;
+    const section = sectionOf(tag);
     const description = card.querySelector('.summary').textContent;
-    const keywords = ids.flatMap(id => [label(tags.get(id)), tags.get(id).dataset.aliases]);
-    const text = normalize([name, description, ...keywords, ...Array.from(sections, id => categoryNames.get(id)),
+    const keywords = [categoryNames.get(section), label(tags.get(tag)), tags.get(tag).dataset.aliases];
+    const text = normalize([name, description, ...keywords,
       url, card.dataset.payment].join(' '));
-    return {card, name, url, ids, sections, description, text, title: normalize(name), topics: normalize(keywords.join(' '))};
+    return {card, name, url, tag, section, description, text, title: normalize(name), topics: normalize(keywords.join(' '))};
   });
 
   // A previous link may contain several tags or a retired numeric ID.
@@ -59,7 +58,7 @@
     history.replaceState(null, '', current);
   }
 
-  const populatedTags = new Set(records.flatMap(record => record.ids));
+  const populatedTags = new Set(records.map(record => record.tag));
   const merchantCount = el('merchant-count');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let displayedCount;
@@ -105,10 +104,10 @@
     for (const record of records) {
       const found = words.every(word => record.text.includes(word));
       if (found) {
-        record.sections.forEach(add);
-        record.ids.forEach(add);
+        add(record.section);
+        add(record.tag);
       }
-      record.card.hidden = !found || (selected ? !record.ids.includes(selected) : category && !record.sections.has(category));
+      record.card.hidden = !found || (selected ? record.tag !== selected : category && record.section !== category);
       if (!record.card.hidden) total++;
       record.rank = term && found ? relevance(record, term) : 0;
     }
@@ -126,7 +125,8 @@
       button.setAttribute('aria-pressed', id === selected);
       button.querySelector('small').textContent = counts.get(id) || 0;
     }
-    directory.querySelectorAll('.tag').forEach(b => b.setAttribute('aria-pressed', b.dataset.tag === selected));
+    directory.querySelectorAll('.tag').forEach(b =>
+      b.setAttribute('aria-pressed', b.dataset.tag === selected || b.dataset.category === category));
     el('selection').hidden = !search;
     el('clear-search').hidden = !search;
     el('clear-search').textContent = '“' + search + '”  ×';
@@ -157,7 +157,7 @@
     el('detail-url').textContent = new URL(url).hostname;
     el('detail-description').textContent = description;
     el('detail-payment').textContent = card.dataset.payment;
-    el('detail-payment').hidden = !card.dataset.payment;
+    el('payment-instructions').hidden = !card.dataset.payment.trim();
     const submitted = el('detail-submitted');
     const date = submitted.querySelector('time');
     submitted.hidden = !card.dataset.submitted;
@@ -189,14 +189,15 @@
   });
   document.querySelector('.directory').addEventListener('click', event => {
     const button = event.target.closest('button');
+    const card = event.target.closest('.merchant');
+    if (card && !button?.classList.contains('tag')) {
+      showDetails(records.find(item => item.card === card));
+      return;
+    }
     if (!button) return;
     if (button.dataset.view) {
       view = button.dataset.view;
       layout();
-      return;
-    }
-    if (button.classList.contains('more')) {
-      showDetails(records.find(item => item.card === button.closest('.merchant')));
       return;
     }
     if (button.id === 'clear-search' || button.classList.contains('reset')) {
@@ -210,7 +211,7 @@
       category = sectionOf(selected);
     } else if (button.dataset.category) {
       selected = '';
-      category = button.dataset.category === category ? '' : button.dataset.category;
+      category = !card && button.dataset.category === category ? '' : button.dataset.category;
     }
     render();
     if (button.id === 'clear-search' || button.classList.contains('reset')) {

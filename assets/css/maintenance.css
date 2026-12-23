@@ -9,24 +9,29 @@
 .workspace:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
 .composer, .proposal { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 0 26px 25px; }
 .composer { background: var(--surface); }
+.composer:has(#editor[hidden]) { padding-bottom: 0; }
 .panel-head, .group, .tools, .group h3, .action-buttons, .help { display: flex; align-items: center; gap: 10px; }
 .panel-head, .group { justify-content: space-between; border-bottom: 1px solid var(--line); }
 .panel-head { min-height: 76px; }
 .panel-head h2 { font-size: 22px; letter-spacing: -.7px; }
 .group { min-height: 81px; flex-wrap: wrap; padding: 16px 0; }
+.group:last-child { border-bottom: 0; }
 .group h3 { font-size: 16px; }
 .group svg { width: 19px; height: 19px; stroke: var(--gold); stroke-linejoin: round; fill: none; stroke-width: 1.6; }
 .group span, #total { color: var(--muted); font: 12px var(--mono); }
 .tools { gap: 6px; }
-.tools button { font-size: 13px; border: 1px solid #41443e; padding: 7px 12px; border-radius: 4px; }
-.tools button:hover { border-color: var(--gold); color: var(--gold); }
+.tools :is(button, a) { font-size: 13px; border: 1px solid #41443e; padding: 7px 12px; border-radius: 4px; }
+.tools a { display: grid; place-items: center; color: inherit; }
+.tools :is(button, a):hover { border-color: var(--gold); color: var(--gold); text-decoration: none; }
 .tools button:last-child:hover { border-color: #e8a395; color: #e8a395; }
 .caption, .text-button, #problem, .action-buttons button { font-size: 13px; line-height: 1.55; }
-#choices .caption, #submit-area { margin-top: 22px; }
+#submit-area { margin-top: 22px; }
+#verification { line-height: 0; }
+#verification:not(:empty) { margin-bottom: 16px; }
 #actions { margin: 0; padding: 0; list-style: none; counter-reset: change; }
 #actions li { padding: 19px 0 17px 36px; position: relative; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #actions li::before { counter-increment: change; content: counter(change, decimal-leading-zero); position: absolute; top: 22px; left: 0; color: var(--gold); font: 13px var(--mono); }
-#actions p { font-size: 14px; margin-top: 5px; }
+#actions p { font-size: 14px; margin-top: 5px; white-space: pre-wrap; }
 .action-buttons { gap: 18px; margin-top: 8px; }
 #submit { width: 100%; margin-bottom: 12px; }
 #submit img { filter: brightness(.15); }
@@ -62,6 +67,6 @@
   .panel-head { min-height: 63px; }
   .panel-head h2 { font-size: 20px; }
   .group { flex-direction: column; align-items: stretch; gap: 13px; }
-  .tools button { flex: 1; min-height: 40px; }
+  .tools :is(button, a) { flex: 1; min-height: 40px; }
   #editor input, #editor select, #editor textarea { font-size: 16px; }
 }

@@ -6,10 +6,12 @@ function check(valid, message) {
   if (!valid) throw new PlanError(message);
 }
 
-function text(value, max, field, optional = false) {
+function text(value, max, field, {optional = false, multiline = false} = {}) {
+  if (multiline && typeof value === 'string') value = value.replace(/\r\n?/g, '\n');
   check(typeof value === 'string' && value.isWellFormed() &&
-    !/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/u.test(value) &&
-    (optional || value.trim()) && value.length <= max, 'Check ' + field + ' (up to ' + max + ' characters, one line).');
+    !/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/u.test(multiline ? value.replaceAll('\n', '') : value) &&
+    (optional || value.trim()) && value.length <= max,
+    'Check ' + field + ' (up to ' + max + ' characters' + (multiline ? '' : ', one line') + ').');
   return value.trim();
 }
 
@@ -31,6 +33,22 @@ function optional(row, field, value) {
   else delete row[field];
 }
 
+const reservedCategoryId = /^(yes|no|true|false|on|off|null|n|y)$/;
+
+export function suggestCategoryId({categories}, name) {
+  let base = name.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'new-category';
+  if (/^\d/.test(base) || reservedCategoryId.test(base)) base = 'category-' + base;
+  let id = base.slice(0, 60).replace(/-$/, '');
+  for (let i = 2; categories.some(c => c.id === id); i++) {
+    const suffix = '-' + i;
+    id = base.slice(0, 60 - suffix.length).replace(/-$/, '') + suffix;
+  }
+  return id;
+}
+
+export const maxTagId = 2147483646;
+
 export function nextTagId({categories, tags}) {
   return 1 + Math.max(...tags.map(tag => tag.id), ...[...categories, ...tags].flatMap(row => row.legacy_ids || []));
 }
@@ -39,7 +57,9 @@ function insertTag(data, action, category, name, general = false) {
   // Reserve the ID in the action. Dropping an earlier action must never make
   // an existing selection point at a different new tag.
   const id = action.newId;
-  check(Number.isSafeInteger(id) && id >= nextTagId(data) && id < 2147483647, 'Recreate this action to reserve a new tag ID.');
+  const min = nextTagId(data);
+  check(Number.isSafeInteger(id) && id >= min && id <= maxTagId,
+    'Choose a tag ID between ' + min + ' and ' + maxTagId + '.');
   const tag = {id, name, category};
   if (general) tag.general = true;
   data.tags.push(tag);
@@ -51,9 +71,7 @@ function mergeTag(data, tag, target) {
   target.legacy_ids = [...(target.legacy_ids || []), tag.id, ...(tag.legacy_ids || [])];
   data.tags.splice(data.tags.indexOf(tag), 1);
   for (const merchant of data.merchants) {
-    if (merchant.tags.includes(tag.id)) {
-      merchant.tags = [...new Set(merchant.tags.map(id => id === tag.id ? target.id : id))];
-    }
+    if (merchant.tags[0] === tag.id) merchant.tags = [target.id];
   }
 }
 
@@ -84,7 +102,7 @@ function categoryAction(data, a) {
   const fallback = label('General ' + name.toLowerCase(), tags.filter(t => t !== general), 'tag');
   if (adding) {
     check(typeof cat.id === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(cat.id) &&
-      cat.id.length <= 60 && !/^(yes|no|true|false|on|off|null|n|y)$/.test(cat.id), 'Use a lowercase category ID like outdoor-gear.');
+      cat.id.length <= 60 && !reservedCategoryId.test(cat.id), 'Use a lowercase category ID like outdoor-gear.');
     check(!categories.some(c => c.id === cat.id), 'This category ID is already in use.');
     categories.push({id: cat.id, name, hint});
     insertTag(data, a, cat.id, fallback, true);
@@ -112,7 +130,7 @@ function tagAction(data, a) {
   const name = label(a.name, tags.filter(t => t !== tag), 'tag');
   const seen = new Set([name.toLowerCase()]);
   const aliases = [];
-  for (const value of text(a.aliases || '', 620, 'search terms', true).split(',')) {
+  for (const value of text(a.aliases || '', 620, 'search terms', {optional: true}).split(',')) {
     if (!value.trim()) continue;
     const alias = text(value, 60, 'search term');
     if (!seen.has(alias.toLowerCase())) aliases.push(alias);
@@ -145,7 +163,7 @@ function merchantAction(data, a) {
     Object.keys(changes).every(key => fields.includes(key)), 'Invalid merchant changes.');
   const old = {...m, cover: data.cover.includes(m.id)};
   for (const [key, max] of Object.entries({name: 35, description: 160, url: 500, payment: 160})) {
-    if (key in changes) optional(m, key, text(changes[key], max, key, key === 'payment'));
+    if (key in changes) optional(m, key, text(changes[key], max, key, {optional: key === 'payment'}));
   }
   if ('url' in changes) {
     let url;
@@ -158,8 +176,8 @@ function merchantAction(data, a) {
   }
   if ('tags' in changes) {
     const ids = changes.tags;
-    check(Array.isArray(ids) && ids.length >= 1 && ids.length <= 6 && new Set(ids).size === ids.length &&
-      ids.every(id => data.tags.some(tag => tag.id === id)), 'Choose one to six different active tags, primary first.');
+    check(Array.isArray(ids) && ids.length === 1 && data.tags.some(tag => tag.id === ids[0]),
+      'Choose one active subcategory.');
     m.tags = [...ids];
   }
   if ('image' in changes) {
@@ -188,7 +206,7 @@ export function plan(source, actions) {
   const steps = actions.map((a, i) => {
     try {
       check(a && typeof a.type === 'string', 'Choose an action.');
-      const note = text(a.note ?? '', 500, 'review note', true);
+      const note = text(a.note ?? '', 500, 'pull request note', {optional: true, multiline: true});
       let summary;
       if (/^(add|edit|remove)-category$/.test(a.type)) summary = categoryAction(directory, a);
       else if (/^(add|edit|remove)-tag$/.test(a.type)) summary = tagAction(directory, a);

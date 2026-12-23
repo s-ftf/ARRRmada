@@ -12,7 +12,7 @@ const env = {
 const webp = Buffer.from('UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAgA0JaQAA3AA/vuUAAA=', 'base64');
 const listing = {
   name: 'My Café', url: 'https://cafe.example', payment: 'Request an invoice.',
-  description: 'Coffee and tea', tags: [20, 9]
+  description: 'Coffee and tea', tags: [20]
 };
 const original = {
   ...listing, url: 'https://old.example/', id: 'X9bZ3t10', image: 'old.webp',
@@ -95,7 +95,7 @@ test('malformed forms, forged fields and invalid images never reach external ser
     duplicate, form(listing, null), form(listing, Buffer.from('invalid')),
     form(listing, webp.subarray(0, 20)), form(listing, oversized),
     ...[{url: 'file:///etc'}, {url: 'https://user:secret@cafe.example'}, {tags: [20, 20]},
-      {tags: []}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'}, {description: 'a'.repeat(161)},
+      {tags: []}, {tags: [20, 9]}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'}, {description: 'a'.repeat(161)},
       {submitted_on: '2026-01-01'}, {image: '../other.webp'}, {id: original.id}].map(fields => form({...listing, ...fields}))
   ];
   for (const body of bodies) assert.equal((await submit(body)).status, 400);
@@ -122,7 +122,7 @@ test('rejects malformed or misplaced public contacts before calling external ser
   assert.equal(network.mock.callCount(), 0);
 });
 
-for (const verify of [{success: false}, {hostname: 'another.example'}, {action: 'login'}]) {
+for (const verify of [{success: false}, {hostname: 'another.example'}, {action: 'maintenance'}]) {
   test('Turnstile rejects ' + JSON.stringify(verify), async t => {
     const writes = services(t, {verify});
     assert.equal((await submit(form())).status, 403);
@@ -163,12 +163,15 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   const items = pr.body.split('\n').filter(line => line.startsWith('- [ ] '));
   assert.equal(items.length, 5);
   assert.ok(items[0].startsWith('- [ ] [Review this listing](' + guide + ')'));
+  assert.match(items[0], /verify the AI report/);
   assert.match(items[1], /redirects/);
   assert.ok(items[2].includes('content adheres to the [listing guidelines](' + site + '/listing_guidelines.html)'));
   assert.match(items[3], /Pirate Chain publicly/);
-  assert.match(items[4], /description, image, payment instructions and tags/);
-  assert.match(pr.body, /leave a comment and merge this pull request/);
+  assert.match(items[4], /description, image, payment instructions, category and subcategory/);
+  assert.match(pr.body, /directory checks pass, merge this pull request/);
+  assert.doesNotMatch(pr.body, /leave a comment|approval comment|submit review/i);
   assert.match(pr.body, /contact the merchant through their official website/);
+  assert.match(pr.body, /\n\nOnce this pull request is merged, GitHub Pages will rebuild the site\. .*a few minutes.*live site\.$/);
   assert.doesNotMatch(pr.body, /#changes|#decline|Copy a comment|CI results|file changes|YYYY-MM-DD/);
 });
 
@@ -186,7 +189,7 @@ test('a public contact appears only in the PR description for new listings and e
     const withContact = writes.splice(0);
     const pr = withContact.at(-1).body;
     assert.ok(pr.body.includes('contact the submitter at `' + email + '` (unverified)'));
-    assert.match(pr.body, /leave a comment and merge/);
+    assert.match(pr.body, /directory checks pass, merge this pull request/);
     assert.doesNotMatch(pr.body, /through their official website/);
     // The record, image, commit, branch, title and checklist must stay identical.
     pr.body = pr.body.replace('For questions, contact the submitter at `' + email + '` (unverified).',

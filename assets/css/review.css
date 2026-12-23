@@ -111,6 +111,8 @@
   color: var(--gold);
 }
 .review-options button[aria-expanded="true"]::after { transform: rotate(225deg); margin-block: 4px 0; }
+/* Keep the review controls in view when following the prompt link. */
+.review-options:not([hidden]) ~ .prompt-box { scroll-margin-top: 68px; }
 .review-panel, .review-options ~ .prompt-box {
   margin-top: 16px;
   padding: clamp(18px, 3vw, 28px);
@@ -190,10 +192,20 @@
   color: #d4d8cf;
 }
 .prompt-box textarea:focus-visible { outline: 2px solid var(--gold); }
+.vm-setup { margin-top: 12px; padding: 0 14px; background: var(--surface); }
+.vm-setup[open] { padding-bottom: 14px; }
+.vm-setup summary {
+  margin-inline: -14px;
+  padding-inline: 14px;
+  min-height: 44px;
+  font-weight: 500;
+  outline-offset: -2px;
+  border-radius: 5px;
+}
 .prompt-box summary, #reset-pr { color: var(--gold); padding-block: 8px; }
 .prompt-box summary::before { content: "+ "; font: 16px var(--mono); }
-.prompt-box details[open] summary::before { content: "− "; }
-.prompt-box details p { margin: 0 0 12px; }
+.prompt-box details[open] summary::before, .vm-setup[open] summary::before { content: "− "; }
+.prompt-box details p, .vm-setup p { margin: 0 0 12px; }
 .prompt-actions { flex-wrap: wrap; margin-top: 16px; }
 #pr-status:empty { display: none; }
 #pr-status { color: #bdd2ae; }
@@ -221,6 +233,7 @@
   .review-guide section + section { margin-top: 28px; padding-top: 28px; }
   .review-options { flex-direction: column; gap: 8px; }
   .review-options button { padding: 12px 14px; font-size: 14px; }
+  .review-options:not([hidden]) ~ .prompt-box { scroll-margin-top: 122px; }
   .decisions div { grid-template-columns: 1fr; gap: 4px; }
   .pr-lookup { display: grid; grid-template-columns: 1fr; }
   .pr-lookup input, #merchant-json, .comment-reason select { font-size: 16px; }

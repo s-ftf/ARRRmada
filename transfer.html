@@ -112,11 +112,11 @@ turnstile_site_key: ""</code></pre>
     <section id="credentials">
       <h2><span>04</span> Create credentials</h2>
       <p>Use the destination project’s accounts. Save private values in a password manager until you enter them directly in Cloudflare in step 5. Keep them out of commits, PRs, support messages and screenshots.</p>
-      <h3>Cloudflare Turnstile for public submissions</h3>
+      <h3>Cloudflare Turnstile for both submission forms</h3>
       <ol>
         <li>Open <a href="https://dash.cloudflare.com/?to=/:account/turnstile">Turnstile</a> in the destination account and select <strong>Add widget</strong>. Give it a recognizable name such as <strong>ARRRmada listings</strong>.</li>
         <li>Add the site hostname <code data-value="hostname">example-org.github.io</code> without the scheme, port or path. Choose <strong>Managed</strong>, leave pre-clearance off and create the widget.</li>
-        <li>Save the <strong>site key</strong> for the public form and the matching <strong>secret key</strong> for <code>TURNSTILE_SECRET</code>. See <a href="https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/">Turnstile widget setup</a>.</li>
+        <li>Save the <strong>site key</strong> for both forms and the matching <strong>secret key</strong> for <code>TURNSTILE_SECRET</code>. See <a href="https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/">Turnstile widget setup</a>.</li>
       </ol>
       <h3>GitHub token for opening pull requests</h3>
       <ol>
@@ -203,7 +203,7 @@ turnstile_site_key: "REPLACE_WITH_PUBLIC_SITE_KEY"</code></pre>
       <p>The following tests create public pull requests. Agree on a test window with the repository owner first. Use only data you can leave in the public PR history.</p>
       <ol>
         <li><strong>Merchant submission.</strong> On your published site choose <strong>List your business</strong>. Use clearly labeled test data, a unique example URL and an image safe to publish. Complete Turnstile and submit. Check that the PR targets your repository’s <code>main</code>, contains one new merchant JSON and WebP, and links to your review guide.</li>
-        <li><strong>Maintenance.</strong> Open <code>maintenance.html</code> on your site. Add a test category, then add a tag to that category. For each action, enter a different <strong>Pull request note</strong> and choose <strong>Add to proposal</strong>. Choose <strong>Create pull request</strong> and sign in with a GitHub account that has write access. Check that one PR contains both actions, their notes and the verified login. Keep notes and review decisions in GitHub and check that they stay out of the directory files.</li>
+        <li><strong>Maintenance.</strong> Open <code>maintenance.html</code> on your site. Add a test category, then add a tag to that category. For each action, enter a different <strong>Pull request note</strong> and choose <strong>Add to proposal</strong>. Complete Turnstile, choose <strong>Create pull request</strong> and sign in with a GitHub account that has write access. Check that one PR contains both actions, their notes and the verified login. Keep notes and review decisions in GitHub and check that they stay out of the directory files.</li>
         <li><strong>Clean up.</strong> Check that CI ran on both PRs. Close them without merging and delete their proposal branches. Use the <a href="{{ '/listing_review.html' | relative_url }}">merchant review guide</a> for real submissions.</li>
       </ol>
       <h3>If a test fails</h3>

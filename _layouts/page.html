@@ -11,6 +11,11 @@
   <link rel="icon" type="image/svg+xml" sizes="any" href="{{ '/assets/img/site/Pirate_Logo_Ship_Gold.svg' | relative_url }}">
   <link rel="preload" as="font" type="font/woff2" href="{{ '/assets/fonts/inter.woff2' | relative_url }}" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/global.css' | relative_url }}">
+  {% if page.style == 'index' or page.style == 'listing' %}
+    <link rel="stylesheet" href="{{ '/assets/css/merchant.css' | relative_url }}">
+    <script defer src="{{ '/assets/js/merchant-frame.js' | relative_url }}"></script>
+  {% endif %}
+  <script defer src="{{ '/assets/js/navigation.js' | relative_url }}"></script>
   {% if page.style %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.style | append: '.css' | relative_url }}">{% endif %}
   {% if page.style == 'review' %}<script defer src="{{ '/assets/js/guide.js' | relative_url }}"></script>{% endif %}
   {% if page.script %}<script defer src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}"></script>{% endif %}
@@ -24,14 +29,32 @@
         <span>ARRR<span>mada</span></span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Directory</a>
-        <a href="{{ '/donation_buttons.html' | relative_url }}"{% if page.style == 'buttons' %} aria-current="page"{% endif %}>Payment buttons</a>
-        <a class="repo-link" href="{{ site.repo }}"><img alt="" src="{{ '/assets/img/icons/github.svg' | relative_url }}" width="18" height="18">GitHub</a>
+        <a class="button add-listing" href="{{ '/listing_tool.html' | relative_url }}">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
+          List your business
+        </a>
+        <details class="site-menu">
+          <summary aria-label="Site menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 5h18M3 12h18M3 19h18"/>
+              <path d="M5 5l14 14M5 19 19 5"/>
+            </svg>
+          </summary>
+          <div class="menu-links">
+            {% assign menu_pages = site.html_pages | where_exp: 'item', 'item.nav_icon' | sort: 'nav_order' %}
+            {% for item in menu_pages %}
+              <a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>
+                <svg width="20" height="20" fill="currentColor" aria-hidden="true">
+                  <use href="{{ '/assets/img/icons/menu.svg' | relative_url }}#{{ item.nav_icon }}"></use>
+                </svg>
+                {{ item.nav_title | default: item.title | escape }}
+              </a>
+            {% endfor %}
+            <hr>
+            <a class="menu-github" href="{{ site.repo | escape }}">GitHub</a>
+          </div>
+        </details>
       </nav>
-      <a class="button add-listing" href="{{ '/listing_tool.html' | relative_url }}">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
-        List your business
-      </a>
     </div>
   </header>
   <main id="main">{{ content }}</main>

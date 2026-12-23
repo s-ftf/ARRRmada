@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const {directory, images, repo, endpoint, sitekey} = document.querySelector('.listing').dataset;
+  const {directory, images, covers, repo, endpoint, sitekey} = document.querySelector('.listing').dataset;
   const el = id => document.getElementById(id);
   const previewOnly = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
     && new URL(endpoint, location.href).hostname.endsWith('.workers.dev');
@@ -15,15 +15,22 @@
   shareEmail.addEventListener('change', toggleEmail);
   toggleEmail();
   const fields = ['name', 'url', 'description', 'payment'];
-  const placements = el('placements');
-  const rowTemplate = el('placement').content.firstElementChild;
+  const category = el('primary-section');
+  const subcategory = el('primary-subsection');
   const tags = [...el('tag-list').content.querySelectorAll('option')];
   const tagById = new Map(tags.map(tag => [Number(tag.value), tag]));
-  // The first subsection is primary. Its parent comes from the shared tag data.
-  const selected = () => [...placements.querySelectorAll('.subsection-select')]
-    .map(input => tagById.get(Number(input.value))).filter(Boolean);
   const file = el('listing-image');
-  const preview = el('sample-image');
+  const previews = [el('gallery-image'), el('sample-image')];
+  const previewMode = el('preview-mode');
+  function switchPreview() {
+    const full = previewMode.value === '1';
+    el('main-preview').hidden = full;
+    el('full-preview').hidden = !full;
+    previewMode.setAttribute('aria-valuetext', el(full ? 'full-label' : 'main-label').textContent.trim());
+  }
+  previewMode.addEventListener('input', switchPreview);
+  switchPreview();
+
   const submit = el('submit-listing');
   const status = el('submit-status');
   const confirmation = el('listing-output');
@@ -36,7 +43,7 @@
   let imageURL;
   let imageBlob;
   let imageVersion = 0;
-  let widget;
+  let verification;
   receipt.addEventListener('click', () => confirmation.showModal());
   el('close-submission').addEventListener('click', () => confirmation.close());
   confirmation.addEventListener('close', () => receipt.focus());
@@ -66,26 +73,18 @@
   }
 
   function render() {
-    const chosen = selected();
     const url = website(value('url'));
-    el('sample-name').textContent = value('name') || 'Your business';
+    el('gallery-name').textContent = el('sample-name').textContent = value('name') || 'Your business';
     el('sample-description').textContent = value('description') || 'Your description will appear here.';
     el('sample-payment').textContent = value('payment');
-    el('sample-url').textContent = url ? url.hostname + ' ↗' : '';
-    if (url) el('sample-url').href = url.href;
-    else el('sample-url').removeAttribute('href');
+    el('sample-instructions').hidden = !value('payment');
+    el('sample-url').textContent = url?.hostname || 'yourwebsite.com';
+    const visit = el('sample-visit');
+    if (url) visit.href = url.href;
+    else visit.removeAttribute('href');
     el('description-count').textContent = el('listing-description').value.length + ' / 160';
-    el('tag-count').textContent = chosen.length + ' / 6';
-    const used = new Set(chosen.map(tag => tag.value));
-    for (const option of placements.querySelectorAll('.subsection-select option')) {
-      option.disabled = !option.selected && used.has(option.value);
-    }
-    el('add-placement').hidden = chosen.length < placements.childElementCount || chosen.length >= 6;
-    el('sample-tags').replaceChildren(...chosen.map(tag => {
-      const label = document.createElement('span');
-      label.textContent = tag.textContent;
-      return label;
-    }));
+    el('gallery-category').textContent = category.value ? category.selectedOptions[0].textContent : 'Category';
+    el('gallery-tag').textContent = subcategory.value ? subcategory.selectedOptions[0].textContent : 'Subcategory';
   }
 
   function setImage(blob) {
@@ -94,10 +93,12 @@
     imageURL = blob ? URL.createObjectURL(blob) : null;
     el('keep-image').hidden = !current || !blob;
     const src = imageURL || (current && images + encodeURIComponent(current.image));
-    if (src) preview.src = src;
-    else preview.removeAttribute('src');
-    preview.hidden = !src;
-    el('image-placeholder').toggleAttribute('hidden', !!src);
+    for (const preview of previews) {
+      if (src) preview.src = src;
+      else preview.removeAttribute('src');
+      preview.hidden = !src;
+    }
+    el('gallery-image').parentElement.classList.toggle('cover', !!current && covers.split(',').includes(current.id));
     el('image-status').textContent = blob ? 'WebP ready · ' + Math.ceil(blob.size / 1024) + ' KB'
       : current ? 'Keeping the current image. Choose a file to replace it.' : imageHelp;
   }
@@ -128,66 +129,23 @@
     setImage(null);
   });
 
-  function addPlacement(tag) {
-    const row = rowTemplate.cloneNode(true);
-    const section = row.querySelector('.section-select');
-    const subsection = row.querySelector('.subsection-select');
-    function populate() {
-      subsection.length = 1;
-      subsection.value = '';
-      subsection.disabled = !section.value;
-      for (const option of tags) {
-        if (option.dataset.section !== section.value) continue;
-        subsection.add(new Option(option.hasAttribute('data-general') ? 'General' : option.textContent, option.value));
+  function populateTags() {
+    subcategory.length = 1;
+    subcategory.value = '';
+    subcategory.disabled = !category.value;
+    for (const tag of tags) {
+      if (tag.dataset.section === category.value) {
+        subcategory.add(new Option(tag.hasAttribute('data-general') ? 'General' : tag.textContent, tag.value));
       }
     }
-    if (placements.childElementCount) {
-      row.querySelector('label span').textContent = 'Additional section';
-      const remove = row.querySelector('button');
-      remove.hidden = false;
-      remove.addEventListener('click', () => {
-        row.remove();
-        render();
-        el('add-placement').focus();
-      });
-    } else {
-      section.id = 'primary-section';
-      subsection.id = 'primary-subsection';
-    }
-    if (tag) {
-      section.value = tag.dataset.section;
-      populate();
-      subsection.value = tag.value;
-    }
-    section.addEventListener('change', populate);
-    placements.append(row);
-    return section;
   }
 
-  el('add-placement').addEventListener('click', () => {
-    if (placements.childElementCount >= 6) return;
-    addPlacement().focus();
-    render();
-  });
-  placements.addEventListener('change', render);
-
+  category.addEventListener('change', populateTags);
+  el('listing-tags').addEventListener('change', render);
   form.addEventListener('input', event => {
-    if (!placements.contains(event.target)) render();
+    if (event.target.tagName !== 'SELECT') render();
     el('listing-error').hidden = true;
   });
-
-  function loadVerification() {
-    const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.onerror = () => invalid('Verification could not load. Allow challenges.cloudflare.com and refresh the page.');
-    script.onload = () => {
-      widget = window.turnstile.render('#verification', {
-        sitekey, action: 'listing', theme: 'dark', size: 'normal',
-        'error-callback': () => invalid('Verification failed. Check your connection and try again.')
-      });
-    };
-    document.head.append(script);
-  }
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -206,16 +164,15 @@
     const duplicate = merchants.find(item => item.id !== current?.id && website(item.url)?.href === url.href);
     if (duplicate) return invalid('This address is already listed for ' + duplicate.name + '. Use that listing to suggest an update.');
     if (!imageBlob && !current) return invalid('Choose a logo or photo to continue.');
-    const choices = selected().map(tag => Number(tag.value));
-    if (!choices.length || choices.length > 6 || choices.length !== placements.childElementCount ||
-        new Set(choices).size !== choices.length) return invalid('Choose one to six distinct subsections.');
-    const token = widget && window.turnstile.getResponse(widget);
+    const tag = tagById.get(Number(subcategory.value));
+    if (!tag || tag.dataset.section !== category.value) return invalid('Choose a category and subcategory.');
+    const token = verification?.token();
     if (!token) return invalid('Complete the verification before submitting. If it does not appear, allow challenges.cloudflare.com and refresh.');
 
     const data = new FormData();
     data.set('listing', JSON.stringify({
       name: value('name'), url: url.href, description: value('description'),
-      payment: value('payment'), tags: choices, original: current || undefined
+      payment: value('payment'), tags: [Number(tag.value)], original: current || undefined
     }));
     if (imageBlob) data.set('image', imageBlob, 'merchant.webp');
     // Keep the optional contact separate from the directory record.
@@ -248,7 +205,7 @@
         form.inert = false;
         submit.disabled = submit.hidden = false;
         status.textContent = '';
-        window.turnstile.reset(widget);
+        verification.reset();
         submit.focus();
       }
     }
@@ -273,19 +230,17 @@
           file.required = false;
           el('image-rule').textContent = 'Optional replacement';
           fields.forEach(field => { el('listing-' + field).value = clean(current[field] || ''); });
-          current.tags.forEach(id => addPlacement(tagById.get(id)));
-        } else {
-          addPlacement();
+          const tag = tagById.get(current.tags[0]);
+          category.value = tag.dataset.section;
+          populateTags();
+          subcategory.value = tag.value;
         }
         setImage(null);
         render();
         el('listing-editor').hidden = false;
-        if (previewOnly) {
-          submit.disabled = true;
-          status.textContent = 'Local preview only. Submit from the published site.';
-        } else {
-          loadVerification();
-        }
+        if (previewOnly) submit.disabled = true;
+        const {renderTurnstile} = await import('./turnstile.js');
+        verification = renderTurnstile(sitekey, 'listing', previewOnly, invalid);
         return;
       }
     } catch {

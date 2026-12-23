@@ -1,21 +1,22 @@
 (() => {
   'use strict';
 
-  const copy = document.getElementById('copy-prompt');
-  const preview = document.getElementById(copy.dataset.copy);
-  const feedback = document.getElementById('copy-status');
-  copy.hidden = false;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(preview.value);
-      feedback.textContent = preview.value === preview.defaultValue && copy.dataset.templateMessage
-        ? copy.dataset.templateMessage : 'Prompt copied.';
-    } catch {
-      preview.focus();
-      preview.select();
-      feedback.textContent = 'Text selected. Use your device’s Copy command.';
-    }
-  });
+  for (const copy of document.querySelectorAll('button[data-copy]')) {
+    const preview = document.getElementById(copy.dataset.copy);
+    const feedback = copy.parentElement.querySelector('[role="status"]');
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(preview.value);
+        feedback.textContent = preview.value === preview.defaultValue && copy.dataset.templateMessage
+          ? copy.dataset.templateMessage : 'Prompt copied.';
+      } catch {
+        preview.focus();
+        preview.select();
+        feedback.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+    });
+  }
 
   const steps = [...document.querySelectorAll('.review-nav ol a')];
   function highlightStep() {

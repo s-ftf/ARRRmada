@@ -92,7 +92,7 @@ Dir["_data/merchants/*"].sort.each do |path|
   urls[key] = id
 
   selected = record["tags"]
-  check(selected.is_a?(Array) && (1..6).cover?(selected.size) && selected.uniq == selected, "choose 1–6 distinct tags")
+  check(selected.is_a?(Array) && selected.size == 1, "choose exactly one subcategory")
   missing = selected - ids
   check(missing.empty?, "unknown tag IDs #{missing.inspect}")
   # Historical assignments can include IDs that never had a label.
@@ -137,8 +137,11 @@ if ARGV.include?("--built")
   config = YAML.safe_load_file("_config.yml")
   if config["submission_url"].to_s != ""
     check(text?(config["turnstile_site_key"]), "missing public Turnstile key")
-    check(editor.include?(%Q(data-endpoint="#{config['submission_url']}")) &&
-          editor.include?(%Q(data-sitekey="#{config['turnstile_site_key']}")), "check submission settings")
+    [editor, maintenance].each do |form|
+      check(form.include?(%Q(data-endpoint="#{config['submission_url']}")) &&
+            form.include?(%Q(data-sitekey="#{config['turnstile_site_key']}")) &&
+            form.include?('id="verification"'), "check submission settings and Turnstile on both forms")
+    end
   end
   section_options = editor[/<select class="section-select".*?<\/select>/m]
   tag_options = editor[/<template id="tag-list".*?<\/template>/m]
@@ -157,6 +160,13 @@ if ARGV.include?("--built")
   check(panel && panel.scan(/data-tag="(\d+)"/).flatten.map(&:to_i).sort == ids.sort, "show each tag once in the index")
   cards = page.scan(/<article class="merchant" id="([^"]+)"/).flatten
   check(cards.sort == merchants.keys.sort, "render each merchant exactly once")
+  page.scan(/<article class="merchant" id="([^"]+)"(.*?)<\/article>/m) do |id, card|
+    tag = tags.find { |item| item["id"] == merchants.fetch(id)["tags"].first }
+    check(card.scan(/data-category="([^"]+)"/).flatten == [tag["category"]] &&
+          card.scan(/data-tag="(\d+)"/).flatten == [tag["id"].to_s], "check category and subcategory for #{id}")
+  end
+  check(%w[preview-mode main-preview full-preview gallery-image sample-image].all? { |id| editor.include?(%Q(id="#{id}")) },
+        "include the preview slider and both listing views")
   dates = page.scan(/<article class="merchant" id="([^"]+)"[^>]* data-submitted="([^"]*)"/).to_h
   check(dates == merchants.transform_values { |m| m["submitted_on"] }.compact,
         "show only known submission dates on merchant cards")

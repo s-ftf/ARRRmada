@@ -39,7 +39,9 @@
   const jump = document.querySelector('.prompt-jump');
   const picker = el('pr-picker');
   const listing = el('proposal-preview');
-  const tagNames = new Map(JSON.parse(listing.dataset.tags).map(tag => [tag.id, tag.name]));
+  const categories = new Map(JSON.parse(listing.dataset.categories).map(item => [item.id, item.name]));
+  const tagNames = new Map(JSON.parse(listing.dataset.tags).map(tag =>
+    [tag.id, categories.get(tag.category) + ' › ' + (tag.general ? 'General' : tag.name)]));
   function showPicker(show) {
     picker.hidden = !show;
     jump.setAttribute('aria-expanded', String(show));
@@ -54,12 +56,15 @@
       reference.focus();
     });
   }
+  // Reveal the target before the browser scrolls, even if the URL already ends in #prompt.
+  el('prompt-link').addEventListener('click', panels.get('prompt'));
   const revealSection = () => panels.get(location.hash.slice(1))?.();
   window.addEventListener('hashchange', revealSection);
   revealSection();
 
-  const commentResets = [...document.querySelectorAll('#decision .review-panel')].map(panel => {
-    const reason = panel.querySelector('.comment-reason select');
+  const commentResets = [...document.querySelectorAll('#decision .comment-reason')].map(label => {
+    const panel = label.closest('.review-panel');
+    const reason = label.querySelector('select');
     const comment = panel.querySelector('blockquote');
     const text = comment.firstElementChild;
     const initial = text.textContent;
@@ -67,13 +72,11 @@
     const result = panel.querySelector('[role="status"]');
     button.hidden = false;
     function update() {
-      text.textContent = reason?.value || initial;
+      text.textContent = reason.value || initial;
       result.textContent = '';
     }
-    if (reason) {
-      reason.closest('.comment-reason').hidden = false;
-      reason.addEventListener('change', update);
-    }
+    label.hidden = false;
+    reason.addEventListener('change', update);
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(comment.textContent);
@@ -84,7 +87,7 @@
       }
     });
     return () => {
-      if (reason) reason.selectedIndex = 0;
+      reason.selectedIndex = 0;
       update();
     };
   });
@@ -97,7 +100,6 @@
     link.querySelector('span').textContent = loading ? 'Loading PR…' : number ? 'Open PR #' + number : 'Open pull requests';
     el('decision-pr').textContent = number ? 'PR #' + number : 'this pull request';
     jump.hidden = el('pr-help').hidden = el('prompt-load').hidden = el('manual-load').hidden = !!number || loading;
-    el('manual-files').hidden = !number;
     el('question-link').textContent = pr ? '\n\n' + pr : '';
     for (const resetComment of commentResets) resetComment();
     for (const tab of document.querySelectorAll('[data-pr-tab]')) {
