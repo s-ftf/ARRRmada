@@ -27,12 +27,52 @@
     return check === 1;
   }
 
-  function qrDataURL(address) {
+  function makeQR(address) {
     if (address !== example && !isAddress(address)) throw new Error('Invalid ARRR address');
     const qr = qrcode(0, 'M');
     qr.addData(address);
     qr.make();
-    return qr.createDataURL(5);
+    return qr;
+  }
+
+  // Keep the GIF helper available to existing integrations.
+  function qrDataURL(address) {
+    return makeQR(address).createDataURL(5);
+  }
+
+  function qrSVG(address) {
+    const matrix = makeQR(address);
+    const count = matrix.getModuleCount();
+    const size = count + 8; // Four blank modules on each side.
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+    svg.setAttribute('width', size * 5);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'QR code for the ARRR address below');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+
+    // One line per horizontal run of dark modules keeps the embed small.
+    let runs = '';
+    for (let row = 0; row < count; row++) {
+      let col = 0;
+      while (col < count) {
+        if (!matrix.isDark(row, col)) {
+          col++;
+          continue;
+        }
+        const start = col++;
+        while (col < count && matrix.isDark(row, col)) col++;
+        runs += 'M' + start + ' ' + row + 'h' + (col - start);
+      }
+    }
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('transform', 'translate(4 4.5)');
+    path.setAttribute('stroke', '#000');
+    path.setAttribute('stroke-width', '1');
+    path.setAttribute('stroke-linecap', 'butt');
+    path.setAttribute('d', runs);
+    svg.append(path);
+    return svg;
   }
 
   function makePanel(address, donation) {
@@ -42,10 +82,8 @@
     panel.style.cssText = 'box-sizing:border-box;width:300px;max-width:100%;padding:16px;margin:8px auto;background:white;color:#161616;border-radius:8px;text-align:center;font:16px/1.4 system-ui,sans-serif';
     const title = document.createElement('strong');
     title.textContent = donation ? 'Donate ARRR' : 'Pay with ARRR';
-    const qr = document.createElement('img');
-    qr.src = qrDataURL(address);
-    qr.alt = 'QR code for the ARRR address below';
-    qr.style.cssText = 'display:block;max-width:100%;height:auto;margin:auto';
+    const qr = qrSVG(address);
+    qr.style.cssText = 'display:block;max-width:100%;height:auto;margin:auto;background:white';
     const text = document.createElement('code');
     text.textContent = address;
     text.style.cssText = 'display:block;color:#222;background:#f2f2ef;overflow-wrap:anywhere;white-space:normal;user-select:all;font:14px/1.45 monospace;padding:8px';

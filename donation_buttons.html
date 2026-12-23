@@ -1,6 +1,9 @@
 ---
 layout: page
 title: ARRR payment buttons
+nav_title: Payment buttons
+nav_icon: pirate-chain
+nav_order: 2
 description: Create a payment or donation button with your own Pirate Chain address, QR code and wallet link.
 style: buttons
 ---
@@ -8,36 +11,32 @@ style: buttons
 <script defer src="{{ '/assets/js/buttons.js' | relative_url }}"></script>
 <section class="wrap badges">
   <h1>ARRR payment buttons</h1>
-  <p class="intro">Let visitors scan a QR code, copy your address or open their wallet. Create a button here and paste it into your site.</p>
+  <p class="intro">Choose a design and add your receiving address. The HTML includes the SVG button, a QR code and a wallet link.</p>
   <div class="builder">
     <fieldset class="designs">
       <legend>Choose a design</legend>
-      {% for group in (1..2) %}
-        <h2>{% if group == 1 %}Payments{% else %}Donations{% endif %}</h2>
+      <a class="jump" href="#setup">Preview ↓</a>
+      <noscript><p>Enable JavaScript to create a payment button, or download the SVG artwork below.</p></noscript>
+      {% for group in site.data.buttons %}
+        <h2>{{ group.title | escape }}</h2>
         <div class="badge-grid">
-          {% for badge in site.data.buttons %}
-            {% if badge contains 'donate-' %}
-              {% if group == 1 %}{% continue %}{% endif %}
-            {% elsif group == 2 %}
-              {% continue %}
-            {% endif %}
-            {% assign path = '/button/' | append: badge | relative_url %}
+          {% for entry in group.designs %}
+            {% assign file = entry[0] %}
             <label class="choice">
-              <input type="radio" name="design" value="{{ badge | escape }}" {% if forloop.first %}checked{% endif %}
-                     aria-label="{% if group == 1 %}Payment{% else %}Donation{% endif %} design {{ forloop.index }} ({{ badge | escape }})">
-              <img src="{{ path | escape }}" alt="">
+              <span class="art" aria-hidden="true">{% include_relative button/{{ file }} %}</span>
+              <span class="caption">
+                <input type="radio" name="design" value="{{ file | escape }}"
+                       {% if forloop.parentloop.first and forloop.first %}checked{% endif %}
+                       aria-label="{{ group.title | escape }} · {{ entry[1] | escape }}">
+                {{ entry[1] | escape }}
+              </span>
+              <noscript><a href="{{ '/button/' | append: file | relative_url }}" download>Download SVG</a></noscript>
             </label>
           {% endfor %}
         </div>
       {% endfor %}
-      <noscript>
-        <p>Enable JavaScript to create a button, or download a PNG below.</p>
-        {% for badge in site.data.buttons %}
-          <a href="{{ '/button/' | append: badge | relative_url }}" download>{{ badge | escape }}</a>
-        {% endfor %}
-      </noscript>
     </fieldset>
-    <section class="setup" aria-label="Configure your button">
+    <section class="setup" id="setup" aria-label="Configure your button">
       <label for="address">Your ARRR receiving address</label>
       <p id="address-help">Paste your public address from your Pirate Chain wallet. Never enter a private key or recovery phrase.</p>
       <textarea id="address" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -46,13 +45,15 @@ style: buttons
       <div class="preview">
         <div class="preview-bar">
           <h2>Preview</h2>
-          <a id="png" download>Download PNG ↓</a>
+          <button type="button" id="copy-svg" title="Copy the artwork without a payment address">Copy SVG</button>
+          <button type="button" id="svg" title="Save the artwork without a payment address">Download SVG ↓</button>
         </div>
         <div id="sample"></div>
-        <p id="hint"></p>
+        <p id="hint" role="status"></p>
+        <textarea id="svg-code" rows="3" aria-label="SVG artwork" readonly hidden spellcheck="false" wrap="off"></textarea>
       </div>
-      <label class="popup-option"><input type="checkbox" id="popup" checked> Show a pop-up with a copy button</label>
-      <p id="mode-help">If your site blocks scripts, the address and QR code open below the button.</p>
+      <label class="popup-option"><input type="checkbox" id="popup" aria-describedby="mode-help" checked> Enable JavaScript pop-up</label>
+      <p id="mode-help">Show the QR code and a copy button in a dialog.</p>
       <div class="actions">
         <button type="button" class="button" id="copy" disabled>Copy HTML</button>
         <button type="button" class="button secondary" id="save" disabled>Download HTML</button>
@@ -64,9 +65,4 @@ style: buttons
       </details>
     </section>
   </div>
-  <section class="usage">
-    <h2>Before you publish</h2>
-    <p>Paste the HTML into a custom HTML block. Scan the QR code on the published page and compare the full address with your wallet. Anyone who visits that page can see the address.</p>
-    <p>The button includes both images and works independently of ARRRmada. It shows where to send ARRR. You still confirm payments in your wallet. For order tracking, see <a href="{{ '/payment_gateways.html' | relative_url }}">payment gateway status</a>.</p>
-  </section>
 </section>

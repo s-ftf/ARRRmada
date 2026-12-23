@@ -1,11 +1,22 @@
-- button0.png
-- button1.png
-- button2.png
-- button3.png
-- button4.png
-- button5.png
-- button6.png
-- arrrmadalogo.png
-- pirateacceptedhere.png
-- donate-pirate.png
-- donate-hearrrt.png
+- title: Payments
+  designs:
+    solid.svg: Pirate Doubloon
+    black.svg: Pirate Black
+    inline.svg: Pirate Motion
+    wordmark.svg: Pirate Wordmark
+    gold.svg: Sailboat Gold
+    ivory.svg: Ivory
+    chart.svg: Treasure Map
+    shield.svg: Shielded
+    button0.svg: Gold Ship
+    button1.svg: Circuit
+    red-wax.svg: Red Wax
+    plank.svg: Burnt Oak
+    button3.svg: Pirate Coin
+    button6.svg: Gold & Navy
+- title: Donations
+  designs:
+    donate-crew.svg: Jolly Roger
+    donate-wax.svg: Wax Seal
+    donate-pirate.svg: Pirate
+    donate-hearrrt.svg: Heart Ribbon

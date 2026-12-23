@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="108" viewBox="0 0 300 108" role="img" aria-label="Pirate accepted here · Burnt Oak">
+<defs>
+<path id="arrr-oak-board" d="M4 4 11 2 59 3 65 1 103 2 145 1 152 3 163 2 224 2 235 3 267 1.5 295 3 298 8 296 23 284 26 297 25 298 45 293 47 297 51 296 67 299 76 295 85 298 96 292 101 252 100 246 102 206 101 164 102 139 101 103 102 77 100 67 102 12 101 2 98 4 85 2 78 6 67 4 55 18 53 2 51 4 41 1 34 4 25 2 16Z"/>
+<clipPath id="arrr-oak-edge"><use href="#arrr-oak-board"/></clipPath>
+<linearGradient id="arrr-oak-end" x2="1" y2=".03">
+  <stop stop-color="#32180b"/><stop offset=".12" stop-color="#844118"/><stop offset=".33" stop-color="#50210b"/><stop offset=".6" stop-color="#8e4b1b"/><stop offset=".86" stop-color="#5e2b0f"/><stop offset="1" stop-color="#35180a"/>
+</linearGradient>
+<linearGradient id="arrr-oak-wood" x1=".32" y1="0" x2=".33" y2="1">
+  <stop stop-color="#945022"/><stop offset=".06" stop-color="#c8843e"/><stop offset=".22" stop-color="#d69a55"/>
+  <stop offset=".32" stop-color="#c28442"/><stop offset=".48" stop-color="#e3a65e"/><stop offset=".68" stop-color="#c37b37"/>
+  <stop offset=".86" stop-color="#d0954f"/><stop offset="1" stop-color="#9a5020"/>
+</linearGradient>
+<radialGradient id="arrr-oak-light" cx=".49" cy=".42" r=".64">
+  <stop stop-color="#ffdc8a" stop-opacity=".36"/><stop offset=".58" stop-color="#ffcb76" stop-opacity=".17"/>
+  <stop offset=".8" stop-color="#793207" stop-opacity=".15"/><stop offset="1" stop-color="#341404" stop-opacity=".61"/>
+</radialGradient>
+<radialGradient id="arrr-oak-iron" cx=".35" cy=".23" r=".79">
+  <stop stop-color="#a48761"/><stop offset=".3" stop-color="#735538"/><stop offset=".68" stop-color="#422d21"/><stop offset="1" stop-color="#211611"/>
+</radialGradient>
+<linearGradient id="arrr-oak-char" x2=".09" y2="1">
+  <stop stop-color="#220e06"/><stop offset=".43" stop-color="#2e1203"/><stop offset="1" stop-color="#261105"/>
+</linearGradient>
+<filter id="arrr-oak-fibres" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".036 .79" numOctaves="3" seed="14"/>
+  <feColorMatrix values="0 0 0 0 .23  0 0 0 0 .08  0 0 0 0 .01  1.55 0 0 0 -.58"/>
+</filter>
+<filter id="arrr-oak-scorch" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" x="47" y="6" width="207" height="92">
+  <feGaussianBlur stdDeviation="1.8"/>
+</filter>
+<g id="arrr-oak-nail">
+  <circle cy=".9" r="5.1" fill="#ffcf7a" opacity=".37"/>
+  <path fill="#673010" d="M-5.6 1-4.2-3-1-5.4 3-4.3 5.4-.8 4.7 3 1.5 5-3 4.2Z"/>
+  <circle cy=".6" r="4.2" fill="#27120a"/>
+  <circle cy="-.4" r="3.95" fill="url(#arrr-oak-iron)"/>
+  <path fill="#e5b87a" opacity=".78" d="M-3.7-.5Q-3-4.9 1-4Q-2.3-3.7-3.7-.5Z"/>
+  <path fill="#291709" opacity=".68" d="M-2.8-.3-.9-2.6 1.7-2.5 2.9-.5 1.1 1.7-1.2 2Z"/>
+</g>
+<path id="arrr-oak-pirate" transform="translate(56 13.4) scale(.3175) translate(-105.1 -305.9)" d="M280.2,333.6c-3-3-4.5-6.9-4.5-11.6c0-4.7,1.5-8.6,4.5-11.6c3-3,7.1-4.5,12.1-4.5c5,0,9.1,1.5,12.2,4.5c3.1,3,4.7,6.9,4.7,11.6c0,4.7-1.6,8.6-4.7,11.6c-3.1,3-7.2,4.5-12.2,4.5C287.2,338.2,283.2,336.6,280.2,333.6zM279.6,350.6h25.5v110.6h-25.5V350.6zM328.6,350.6h23.7v15.1c3-4.6,7.2-8.3,12.7-11.2c5.5-2.9,11.3-4.3,17.2-4.3h13.3v22.2h-13.3c-8.4,0-15.2,2.6-20.4,7.8c-5.2,5.2-7.8,11.9-7.8,20.2v60.9h-25.5V350.6zM405.8,454.4c-6.9-5.7-10.3-13.3-10.3-22.7v-8c0-9.3,3.6-16.8,10.7-22.4c7.2-5.6,16.6-8.4,28.3-8.4h13.7c4.1,0,8.6,0.6,13.3,1.8c4.7,1.2,8.9,2.7,12.6,4.7v-13.7c0-4.6-1.5-8.3-4.4-11.1c-3-2.8-6.8-4.2-11.5-4.2h-18.6c-4.9,0-8.8,1.1-11.7,3.4c-3,2.3-4.4,5.3-4.4,9h-24.8c0-10.2,3.8-18.4,11.3-24.6c7.5-6.2,17.4-9.3,29.7-9.3h18.6c12.4,0,22.4,3.4,29.9,10.1c7.5,6.7,11.3,15.6,11.3,26.7v75.6h-23.7v-14c-3.5,4.7-8,8.5-13.3,11.4c-5.3,2.9-10.6,4.3-15.7,4.3h-13.7C421.7,462.9,412.7,460.1,405.8,454.4zM448.2,443c5.9,0,11.2-1.7,16-5c4.7-3.3,8-7.7,10-13.2v-5.3c-2.5-2.1-6.1-3.7-10.6-5c-4.6-1.3-9.4-1.9-14.4-1.9h-14c-4.4,0-8,1.1-10.7,3.3c-2.7,2.2-4.1,5.1-4.1,8.6v6.2c0,3.7,1.4,6.6,4.2,8.9c2.8,2.2,6.5,3.3,11.1,3.3H448.2zM536.9,452.7c-5.8-5.6-8.6-14.5-8.6-26.6v-53.6h-19.5v-21.9h20.2v-33.5h24.8v33.5h28.8v21.9h-28.8v52.7c0,4.9,1,8.4,2.9,10.6c1.9,2.2,4.9,3.3,9.1,3.3h16.8v21.9h-18.2C551.8,461.1,542.6,458.3,536.9,452.7zM611.2,457.8c-6.9-3.4-12.2-8.2-16-14.4c-3.8-6.2-5.7-13.4-5.7-21.5v-29.7c0-8.6,1.9-16.1,5.7-22.7c3.8-6.6,9.1-11.7,16-15.3c6.9-3.6,14.8-5.4,23.8-5.4h17.7c13.4,0,24.2,3.9,32.4,11.7c8.1,7.8,12.2,18.2,12.2,31.2v22.2h-82.2v8c0,5.9,1.8,10.6,5.4,14.2c3.6,3.5,8.5,5.3,14.5,5.3h17.1c5.9,0,10.7-1.4,14.3-4.3c3.6-2.9,5.4-6.7,5.4-11.4h25c0,11.2-4.1,20.2-12.4,27c-8.3,6.8-19.1,10.2-32.6,10.2H635C626,462.9,618.1,461.2,611.2,457.8zM672.2,394.9v-3.1c0-6.5-1.8-11.7-5.3-15.7c-3.5-4-8.2-6-14-6H635c-6.1,0-11,2.1-14.7,6.3c-3.8,4.2-5.7,9.7-5.7,16.5v2H672.2zM134.8,345.4c0-5.3,5-9.8,11-9.8h54.4l39.5-19.8c-6.1-6-14.4-9.7-23.6-9.7H139c-18.8,0-33.8,15-33.8,33.6v45.4l29.6-15.4V345.4zM249.7,338l-29.6,14.8v29.5c0,5.5-5.1,9.9-11.2,9.9h-65.1l-38.7,20.2v25.3v14.4v10.2h11.7l10.1-0.3c4.4-1,8-5,8-9.9v-28.7h81.2c18.6,0,33.6-15,33.6-33.6v-50.2C249.7,339.1,249.7,338.5,249.7,338z"/>
+<path id="arrr-oak-accepted" transform="translate(56 71) scale(.1413)" d="M77 88h-49l-11 31h-17l46-118h7q7 0 10 8l42 110h-16ZM33 74h39l-19-53ZM117 77v-34c0-26 16-43 41-43h17c23 0 39 16 39 39h-16q0-11-6-18-6-7-17-7h-17q-11 0-18 8-7 8-7 22v32q0 14 7 22 6 8 17 8h18q11 0 17-8 7-7 7-20h15c0 25-15 42-39 42h-18c-24 0-40-17-40-43ZM230 77v-34c0-26 16-43 40-43h18c23 0 39 16 39 39h-16q0-11-6-18-7-7-17-7h-18q-11 0-18 8-6 8-6 22v32q0 14 6 22 7 8 17 8h19q10 0 17-8 6-7 6-20h16c0 25-16 42-39 42h-19c-23 0-39-17-39-43ZM345 106v-105h83v14h-67v37h62v14h-62v39h67v14h-70q-6 0-9-4-4-3-4-9ZM448 1h59q14 0 22 8 9 8 9 21v17q0 13-9 21-9 9-24 9h-41v42h-16ZM504 63q8 0 13-5 5-5 5-12v-16q0-7-5-11-4-4-11-4h-42v48ZM583 15h-37v-14h91v14h-38v104h-16ZM653 106v-105h83v14h-67v37h62v14h-62v39h67v14h-70q-6 0-9-4-4-3-4-9ZM755 106v-105h52c25 0 42 16 42 40v35q0 21-10 32-11 11-32 11h-39q-6 0-9-4-4-3-4-9ZM807 104q13 0 20-7 7-7 7-21v-35q0-12-8-18-7-7-20-7h-35v88ZM916 1h16v52h61v-52h16v118h-16v-52h-61v52h-16ZM1034 106v-105h83v14h-67v37h62v14h-62v39h67v14h-70q-6 0-9-4-4-3-4-9ZM1137 1h59q13 0 22 8 8 8 8 20v12q0 9-6 15-5 7-14 10 9 6 14 22l10 31h-17l-9-31q-2-7-7-12-6-4-12-4h-32v47h-16ZM1191 57q9 0 14-4 5-5 5-12v-12q0-6-4-10-4-4-11-4h-42v42ZM1247 106v-105h83v14h-67v37h62v14h-62v39h67v14h-70q-6 0-9-4-4-3-4-9Z"/>
+</defs>
+<use href="#arrr-oak-board" fill="#2a1003" y="5" stroke="#2a1003" stroke-linejoin="round" stroke-width="1.2"/>
+<use href="#arrr-oak-board" fill="url(#arrr-oak-end)" y="4.1"/>
+<path fill="#281103" opacity=".58" d="M67 102 77 99V104ZM139 100V105L164 106V101ZM246 101 252 99V104ZM292 101V105L298 100V96Z"/>
+<use href="#arrr-oak-board" fill="url(#arrr-oak-wood)" stroke="#57240b" stroke-width="1.4" stroke-linejoin="round"/>
+<g clip-path="url(#arrr-oak-edge)">
+<path fill="#ffe39d" opacity=".33" d="M0 5Q64 7 103 4L65 8 35 7 0 11ZM167 4H298V8Q229 4 208 7ZM0 26Q28 25 49 21T138 19Q80 17 49 24T0 29ZM5 46Q27 43 46 47T142 45Q62 54 43 49T0 49ZM77 32Q101 27 168 31T266 26Q245 34 179 33T77 32ZM220 42Q251 39 300 45V47Q266 42 220 42ZM0 76Q38 70 77 75T160 72Q134 79 76 77T0 81ZM98 95Q156 89 214 94T300 93Q285 99 234 97T98 95Z"/>
+<path fill="#6f2c08" opacity=".29" d="M0 13Q20 12 46 15T129 13Q75 21 48 17T0 16ZM114 9Q153 7 196 11T300 10V13Q248 17 196 13T114 9ZM0 22Q27 22 47 19T120 19Q61 17 42 21T0 24ZM144 21Q224 24 281 19Q252 24 220 24ZM-2 31C21 34 28 22 52 31S91 38 160 35Q86 44 58 36C36 28 39 28 20 32Q8 35 0 34ZM300 30Q256 39 226 37T139 37Q204 41 240 39T300 33ZM0 38Q21 35 30 32T54 36Q45 33 38 33T0 41ZM-1 46C24 43 27 54 56 45Q65 42 110 42C67 42 63 46 44 49S24 45-1 48ZM128 50Q201 52 252 45L300 51Q260 47 233 50T128 50ZM0 61Q43 53 65 57T163 59Q108 66 69 60T0 64ZM300 54Q276 57 225 55T121 54Q181 56 220 57T300 57ZM0 66Q38 69 92 65T175 64Q136 63 75 69T0 68ZM300 60C268 63 275 55 244 62T160 67C216 69 225 66 248 64S263 67 300 63ZM201 70C237 71 255 56 280 66L300 67V69C269 70 281 63 255 67T201 70ZM0 86Q20 78 44 84T128 81Q72 91 47 86T0 89ZM300 79C268 75 275 86 249 79Q231 73 206 76Q226 70 254 78T300 77ZM300 85Q285 82 261 85T202 82C240 91 261 89 285 86L300 88ZM2 93Q25 87 57 93T139 91Q78 99 49 94T0 97ZM110 98Q200 90 256 99Q183 95 110 101Z"/>
+<path fill="none" stroke="#672a07" stroke-width=".75" opacity=".5" d="M0 10Q61 12 104 9T176 11M134 16Q207 17 239 14M52 26Q67 23 106 26T186 26M211 29Q247 29 267 25M100 45Q156 44 190 46M22 54Q74 49 99 54M77 63Q120 66 147 62M162 60Q207 58 230 61M29 81Q49 78 84 81M94 88Q175 81 213 87M265 90Q287 87 303 92"/>
+<path fill="#8d450f" opacity=".66" fill-rule="evenodd" d="M9 40C24 39 32 31 44 36L59 40C50 41 43 46 29 42ZM26 39C39 34 48 40 48 40Q38 44 26 39ZM230 72Q251 72 264 67Q273 65 298 72Q288 70 279 74T255 74ZM254 72Q268 65 282 71Q274 78 254 72Z"/>
+<path fill="#65280a" opacity=".78" d="M31 39Q37 35 45 40Q41 43 31 39ZM261 71Q267 68 277 71Q273 75 261 71Z"/>
+<use href="#arrr-oak-board" fill="url(#arrr-oak-light)"/>
+<path fill="#ffd385" opacity=".69" d="M0 1H300V6L269 4 235 5 215 4 154 5 143 3 101 4 64 3 59 5 8 5 5 9 3 22ZM3 55 35 53 11 55 3 58ZM280 27 298 25V27ZM260 82 293 79 298 82Z"/>
+<path fill="#4f210a" opacity=".88" d="M0 19 16 23 8 22ZM-2 31 26 30 11 32 27 33 3 34ZM7 51 48 53 21 54 4 56ZM2 72 39 69 14 72 21 73 2 74ZM24 97 62 98 44 100 63 102 0 102V96ZM0 84 16 86 0 87ZM297 9 272 11 298 12ZM300 21 273 26 251 27 287 26ZM300 43 261 47 284 46 274 49 300 47ZM296 55 281 57 301 57ZM297 79 248 82 269 83 261 85 300 81ZM302 99 276 96 296 97 300 88ZM75 1 84 4 118 2ZM165 101 195 98 185 101Z"/>
+</g>
+<use href="#arrr-oak-nail" transform="translate(19 16)"/>
+<use href="#arrr-oak-nail" transform="translate(280 17)"/>
+<use href="#arrr-oak-nail" transform="translate(20 87)"/>
+<use href="#arrr-oak-nail" transform="translate(281 88)"/>
+<g stroke-linejoin="round">
+<g filter="url(#arrr-oak-scorch)" fill="#501300" stroke="#672000" opacity=".66">
+  <use href="#arrr-oak-pirate" stroke-width="8.8"/>
+  <use href="#arrr-oak-accepted" stroke-width="15"/>
+</g>
+<use href="#arrr-oak-pirate" fill="none" stroke="#823507" stroke-width="5.5" opacity=".7"/>
+<use href="#arrr-oak-pirate" y=".48" fill="#e59a47"/>
+<use href="#arrr-oak-pirate" fill="url(#arrr-oak-char)" stroke="#351202" stroke-width="2" opacity=".87"/>
+<use href="#arrr-oak-accepted" y=".6" fill="#d68936" stroke="#df9c49" stroke-width="5.5"/>
+<use href="#arrr-oak-accepted" fill="#321207" stroke="#321007" stroke-width="5.5"/>
+</g>
+<path clip-path="url(#arrr-oak-edge)" filter="url(#arrr-oak-fibres)" opacity=".56" d="M0 0H300V108H0Z"/>
+</svg>

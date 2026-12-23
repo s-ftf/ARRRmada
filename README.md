@@ -63,9 +63,11 @@ See the [Worker setup guide](worker/README.md) for credentials, sign-in settings
 
 Choose a [button](https://s-ftf.github.io/ARRRmada/donation_buttons.html), paste your public Pirate Chain receiving address and try the preview. Copy the HTML into your site's HTML editor or download a standalone page. The generator checks the address format and checksum locally. It cannot verify ownership. Scan the published QR and compare the entire address with your wallet. The address is public and payments require manual confirmation.
 
-The embed includes the original PNG, the QR code and a `pirate:` wallet link. It makes no requests to ARRRmada. The optional script opens a dialog with a copy button. Without the script, native HTML expands the address and QR below the button. The editor must preserve `details` and allow embedded data images.
+The copied HTML contains the button artwork and QR code as inline SVGs, plus a `pirate:` wallet link. It needs no external files. The optional script opens a dialog with a copy button. Without it, the browser expands the address and QR below the button. The editor must preserve `details`, `summary` and inline SVG. **Download SVG** saves just the artwork without the address.
 
-To add a design, put its PNG in [button/](button/) and append its filename to [the list](_data/buttons.yml). Start donation filenames with `donate-`. Keep [donate_arrr.js](button/donate_arrr.js) and existing PNGs at their original URLs for older embeds. The self-contained script includes [Kazuhiko Arase's QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) under the MIT license.
+To add a design, put a self-contained SVG in [button/](button/) and add its filename and display name to [the design list](_data/buttons.yml). Start donation filenames with `donate-`. Use a `viewBox`, an accessible label and unique IDs prefixed by design. Jekyll inlines these files directly, so review them as HTML and keep them free of scripts, styles, external references and raster images.
+
+Keep [donate_arrr.js](button/donate_arrr.js) and existing PNGs at their original URLs for older embeds. The self-contained script includes [Kazuhiko Arase's QR Code Generator](https://github.com/kazuhikoarase/qrcode-generator) under the MIT license.
 
 ## Local preview and checks
 
