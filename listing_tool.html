@@ -78,6 +78,18 @@ script: listing
           </template>
         </fieldset>
 
+        <div class="listing-contact">
+          <label class="contact-opt-in">
+            <input id="share-email" type="checkbox" autocomplete="off" aria-controls="public-contact" aria-describedby="contact-help">
+            Share a public email for review questions (optional)
+          </label>
+          <p class="listing-note" id="contact-help">Anyone can see this address on the GitHub pull request. It stays out of the directory. If you skip this, we may approve or decline based on your submission alone.</p>
+          <div id="public-contact" hidden>
+            <label for="listing-email">Public business email</label>
+            <input id="listing-email" type="email" maxlength="254" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="hello@harbor.example" aria-describedby="contact-help" disabled required>
+          </div>
+        </div>
+
         <div class="submit-listing">
           <fieldset class="listing-consent">
             <legend>May we share your business details and image publicly?</legend>
@@ -125,12 +137,13 @@ script: listing
       <circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h2 id="output-heading">Submitted for review</h2>
-    <p id="output-description">Save your pull request link and check back for questions or a decision. You can read it without a GitHub account. We don’t collect your email or send automatic updates.</p>
+    <p id="output-description">Save this public pull request link to check for questions or a decision anytime. No GitHub account needed.</p>
     <div class="listing-actions">
       <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer" autofocus>View pull request ↗</a>
       <button type="button" class="listing-link" id="copy-pr-link">Copy link</button>
     </div>
     <input id="submission-url" aria-label="Public pull request link" readonly hidden>
+    <p class="submission-help">Need help or haven’t heard back in 48 hours? Share your pull request link with us on <a class="listing-link" href="{{ site.discord_url | escape }}" target="_blank" rel="noopener noreferrer">Pirate Chain Discord ↗</a>.</p>
     <p class="listing-note"><a class="listing-link" href="{{ '/listing_guidelines.html#follow-up' | relative_url }}">How to follow up</a> · <a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a></p>
   </dialog>
 </section>

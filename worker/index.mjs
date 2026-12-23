@@ -30,7 +30,7 @@ async function readForm(request) {
   }
   const fields = [...form.keys()];
   if (fields.length !== new Set(fields).size ||
-      fields.some(key => !['listing', 'image', 'cf-turnstile-response'].includes(key))) {
+      fields.some(key => !['listing', 'image', 'public_email', 'cf-turnstile-response'].includes(key))) {
     throw new SubmissionError('Unexpected form fields.');
   }
   return form;

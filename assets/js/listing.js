@@ -6,6 +6,14 @@
   const previewOnly = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
     && new URL(endpoint, location.href).hostname.endsWith('.workers.dev');
   const form = el('listing-form');
+  const shareEmail = el('share-email');
+  const email = el('listing-email');
+  function toggleEmail() {
+    email.disabled = el('public-contact').hidden = !shareEmail.checked;
+    if (email.disabled) email.value = '';
+  }
+  shareEmail.addEventListener('change', toggleEmail);
+  toggleEmail();
   const fields = ['name', 'url', 'description', 'payment'];
   const placements = el('placements');
   const rowTemplate = el('placement').content.firstElementChild;
@@ -210,6 +218,8 @@
       payment: value('payment'), tags: choices, original: current || undefined
     }));
     if (imageBlob) data.set('image', imageBlob, 'merchant.webp');
+    // Keep the optional contact separate from the directory record.
+    if (shareEmail.checked && email.value) data.set('public_email', email.value);
     data.set('cf-turnstile-response', token);
     el('listing-error').hidden = true;
     form.setAttribute('aria-busy', 'true');

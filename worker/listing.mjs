@@ -67,6 +67,16 @@ export function validateWebP(data) {
 }
 
 export async function parseSubmission(form) {
+  // The contact is displayed as inline code on GitHub, never as listing data.
+  const publicEmail = form.get('public_email');
+  if (publicEmail !== null) {
+    const invalid = 'Enter one valid public business email or turn off email sharing.';
+    check(typeof publicEmail === 'string' && publicEmail.length <= 254, invalid);
+    const [local, domain, extra] = publicEmail.split('@');
+    check(extra === undefined && domain?.includes('.') && local.length <= 64 &&
+      local.split('.').every(part => /^[a-z0-9!#$%&'*+/=?^_{|}~-]+$/i.test(part)) &&
+      domain.split('.').every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(part)), invalid);
+  }
   const raw = form.get('listing');
   check(typeof raw === 'string' && raw.length <= 8192, 'Missing or oversized listing.');
   let input;
@@ -110,7 +120,7 @@ export async function parseSubmission(form) {
   } else {
     check(original, 'New listings need an image.');
   }
-  return {record, original, image};
+  return {record, original, image, publicEmail};
 }
 
 export async function validateDirectory(site, {record, original}) {

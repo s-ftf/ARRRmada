@@ -3,6 +3,7 @@ description: Discover shops, artists and services that accept Pirate Chain (ARRR
 url: https://s-ftf.github.io
 baseurl: /ARRRmada
 repo: https://github.com/s-ftf/ARRRmada
+discord_url: https://piratechain.com/discord
 # Public settings only. Keep credentials in Cloudflare Worker secrets.
 submission_url: "https://arrrmada-submit.sftf-echo.workers.dev/api/submit"
 turnstile_site_key: "0x4AAAAAAG9d001vTDLISAI6"
