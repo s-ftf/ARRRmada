@@ -120,6 +120,13 @@ if ARGV.include?("--built")
   check(entries.size == merchants.size && by_id == merchants, "merchant export mismatch")
   check(JSON.parse(File.read("_site/tags.json")) == tags, "tag export mismatch")
   check(JSON.parse(File.read("_site/categories.json")) == categories, "category export mismatch")
+  snapshot = JSON.parse(File.read("_site/maintenance.json"))
+  check(snapshot["revision"].match?(/\A(local|[a-f0-9]{40})\z/) && snapshot["merchants"] == entries &&
+        snapshot["categories"] == categories && snapshot["tags"] == tags && snapshot["cover"] == covers,
+        "maintenance snapshot mismatch")
+  maintenance = File.read("_site/maintenance.html")
+  actions = %w[add-category edit-category remove-category add-tag edit-tag remove-tag edit-merchant remove-merchant]
+  check(maintenance.scan(/data-action="([^"]+)"/).flatten == actions, "check the maintenance action list")
   page = File.read("_site/index.html")
   buttons = page.scan(/<button type="button" class="category" data-category="([^"]+)"/).flatten
   check(buttons == category_ids, "show the directory sections in the configured order")

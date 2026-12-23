@@ -1,0 +1,13 @@
+---
+layout: null
+---
+{
+  "revision": {{ site.github.build_revision | default: 'local' | jsonify }},
+  "categories": {{ site.data.categories | jsonify }},
+  "tags": {{ site.data.tags | jsonify }},
+  "cover": {{ site.data.browse.cover | jsonify }},
+  "merchants": [
+    {% for entry in site.data.merchants %}{{ entry[1] | jsonify }}{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ]
+}

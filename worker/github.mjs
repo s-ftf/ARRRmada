@@ -3,7 +3,7 @@ import { SubmissionError } from './listing.mjs';
 
 const stale = () => new SubmissionError('The directory has changed. Reload the listing before submitting.', 409);
 
-function github(env) {
+export function github(env) {
   return async (path, body, allowed = []) => {
     const response = await fetch('https://api.github.com/repos/' + env.REPOSITORY + path, {
       method: body ? 'POST' : 'GET',
@@ -42,11 +42,7 @@ export async function proposeListing(env, {record, original, image}) {
   const key = Buffer.from(hash).toString('hex');
   const id = original?.id || key.slice(0, 8);
   const branch = 'listing/' + key.slice(0, 24);
-  const head = env.REPOSITORY.split('/')[0] + ':' + branch;
-  const openPull = async () => {
-    const pulls = await api('/pulls?state=open&head=' + encodeURIComponent(head) + '&base=' + encodeURIComponent(base));
-    return pulls[0]?.number;
-  };
+  const openPull = findPull(api, env, branch);
   const existing = await openPull();
   if (existing) return existing;
 
@@ -83,11 +79,38 @@ export async function proposeListing(env, {record, original, image}) {
     const blob = await api('/git/blobs', {encoding: 'base64', content: image.toString('base64')});
     tree.push({path: imagePath, type: 'blob', mode: '100644', sha: blob.sha});
   }
-  const updated = await api('/git/trees', {base_tree: treeSha, tree});
-  if (updated.sha === treeSha) throw new SubmissionError('There are no changes to submit.');
   // Avoid public mentions or issue references from a user-supplied title.
   const name = record.name.replace(/[^\p{L}\p{M}\p{N} &'-]/gu, ' ').trim();
   const title = (current ? 'Update merchant ' : 'Add merchant ') + (name ? name + ' (' + id + ')' : id);
+  // The branch is known before GitHub assigns the PR number.
+  const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
+  const body = [
+    'Public submission from the merchant form. The submitter’s identity is unverified.',
+    '', 'Review before merging · [Maintainer guide and AI prompt](' + guide + ')', '',
+    '- [ ] Verify the merchant and independently confirm any destination change.',
+    '- [ ] Check the website and how customers can pay with ARRR.',
+    '- [ ] Review the image, description and subsection order.',
+    '- [ ] Check the file changes and CI results.',
+    '', 'After verifying payment, you can record the date in `confirmed_on` (YYYY-MM-DD).'
+  ].join('\n');
+  return openProposal(api, env, {branch, parent, tree, title, body});
+}
+
+export function findPull(api, env, branch) {
+  const base = env.BASE_BRANCH;
+  const head = env.REPOSITORY.split('/')[0] + ':' + branch;
+  return async () => {
+    const pulls = await api('/pulls?state=open&head=' + encodeURIComponent(head) + '&base=' + encodeURIComponent(base));
+    return pulls[0]?.number;
+  };
+}
+
+export async function openProposal(api, env, {branch, parent, tree, title, body}) {
+  const base = env.BASE_BRANCH;
+  const openPull = findPull(api, env, branch);
+  const treeSha = parent.commit.tree.sha;
+  const updated = await api('/git/trees', {base_tree: treeSha, tree});
+  if (updated.sha === treeSha) throw new SubmissionError('There are no changes to submit.');
   const commit = await api('/git/commits', {
     message: title,
     author: {name: 'ARRRmada submissions', email: 'submissions@arrrmada.invalid'},
@@ -106,17 +129,6 @@ export async function proposeListing(env, {record, original, image}) {
     }
   }
 
-  // The branch is known before GitHub assigns the PR number.
-  const guide = env.SITE_URL + '/listing_review.html?branch=' + encodeURIComponent(branch);
-  const body = [
-    'Public submission from the merchant form. The submitter’s identity is unverified.',
-    '', 'Review before merging · [Maintainer guide and AI prompt](' + guide + ')', '',
-    '- [ ] Verify the merchant and independently confirm any destination change.',
-    '- [ ] Check the website and how customers can pay with ARRR.',
-    '- [ ] Review the image, description and subsection order.',
-    '- [ ] Check the file changes and CI results.',
-    '', 'After verifying payment, you can record the date in `confirmed_on` (YYYY-MM-DD).'
-  ].join('\n');
   const pull = await api('/pulls', {head: branch, base, title, body}, [422]);
   const number = pull?.number || await openPull();
   if (!number) throw new SubmissionError('GitHub could not open this pull request. Contact a maintainer.', 502);

@@ -1,0 +1,181 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { plan, nextTagId, PlanError } from '../assets/js/maintenance-model.js';
+import worker from '../worker/index.mjs';
+
+const site = 'https://demo.example/site';
+const env = {
+  SITE_URL: site, REPOSITORY: 'org/repo', BASE_BRANCH: 'main',
+  GITHUB_TOKEN: 'repo-secret', MAINTENANCE_CLIENT_ID: 'client', MAINTENANCE_CLIENT_SECRET: 'client-secret',
+  SUBMISSIONS: {limit: async () => ({success: true})}
+};
+const revision = 'a'.repeat(40);
+const source = {
+  revision,
+  categories: [{id: 'a-shop', name: 'Shop', hint: 'Things', legacy_ids: [12]}, {id: 'travel', name: 'Travel', hint: 'Trips'}],
+  tags: [
+    {id: 1, name: 'Books', category: 'a-shop', legacy_ids: [8]},
+    {id: 2, name: 'General shop', category: 'a-shop', general: true},
+    {id: 3, name: 'Flights', category: 'travel'},
+    {id: 4, name: 'General travel', category: 'travel', general: true}
+  ],
+  merchants: [
+    {id: 'ABCD1234', name: 'Store', description: 'Books', url: 'https://store.example/', image: 'store.webp',
+      payment: 'Ask', confirmed_on: '2025-01-01', tags: [1, 2, 3, 4], legacy_tags: [8]},
+    {id: 'BCDE2345', name: 'Flights', description: 'Air', url: 'https://air.example/', image: 'air.webp', tags: [3]}
+  ],
+  cover: ['BCDE2345']
+};
+const changes = [
+  {type: 'add-category', id: 'craft', name: 'Craft', hint: 'Courses', newId: 13},
+  {type: 'add-tag', category: 'craft', name: 'Drawing', aliases: 'pencil, Pencil, drawing', newId: 14},
+  {type: 'edit-category', id: 'craft', name: 'Art', hint: 'Art courses'},
+  {type: 'edit-tag', id: 14, name: 'Painting & "drawing"', category: 'craft', aliases: 'ink, Ink'},
+  {type: 'remove-tag', id: 1, target: 3},
+  {type: 'remove-category', id: 'a-shop', target: 'travel'},
+  {type: 'edit-merchant', id: 'ABCD1234', changes: {tags: [14, 3], payment: 'Invoice'}, note: 'Ask @owner about #98'},
+  {type: 'remove-merchant', id: 'BCDE2345', note: 'Closed'}
+];
+const payload = {actions: changes, revision, code: 'test-code', verifier: 'a'.repeat(43)};
+
+test('all eight actions share one ordered preview without changing the input', () => {
+  const original = structuredClone(source);
+  const {directory, steps} = plan(source, changes);
+  assert.deepEqual(source, original);
+  assert.equal(steps.length, 8);
+  assert.equal(nextTagId(source), 13);
+  assert.equal(directory.tags.at(-1).name, 'General art');
+  assert.deepEqual(directory.tags.at(-2).aliases, ['ink']);
+  assert.deepEqual(directory.categories[0].legacy_ids, [12]);
+  assert.deepEqual(directory.tags[0].legacy_ids, [1, 8]);
+  assert.deepEqual(directory.tags[1].legacy_ids, [2]);
+  assert.deepEqual(directory.merchants[0].tags, [14, 3]);
+  assert.equal(directory.merchants[0].confirmed_on, undefined);
+  assert.deepEqual(directory.merchants[0].legacy_tags, [8]);
+  assert.deepEqual(directory.cover, []);
+  assert.deepEqual(plan(source, changes.slice(4, 6)).directory.merchants[0].tags, [3, 4]);
+  assert.throws(() => plan(source, changes.slice(1)), /Action 1/);
+});
+
+test('rejects invalid targets, forged paths, duplicates, unsafe fields and invalid dates', () => {
+  const invalid = [
+    {type: 'add-merchant'}, {type: 'remove-merchant', id: '../other'},
+    {...changes[0], id: 'true'}, {...changes[0], id: '../escape'}, {...changes[0], newId: 12},
+    {...changes[1], category: 'travel', name: 'BOOKS'}, {...changes[1], category: 'travel', aliases: 'two\nlines'},
+    {type: 'remove-category', id: 'travel', target: 'travel'},
+    {type: 'remove-tag', id: 2, target: 3}, {type: 'remove-tag', id: 1, target: 99},
+    {type: 'remove-tag', id: 1, target: 1}, {...changes[7], note: 'A\n# Header'},
+    ...[{image: '../../file'}, {id: '../user'}, {tags: []}, {tags: [1, 1]}, {tags: [1, 14]},
+      {url: 'https://air.example'}, {url: 'https://me:pass@example.com'}, {url: 'javascript:x'},
+      {confirmed_on: '2025-02-30'}, {confirmed_on: '2999-10-01'}, {payment: '', confirmed_on: '2025-01-01'},
+      {name: 'Store'}].map(fields => ({...changes[6], changes: fields}))
+  ];
+  for (const a of invalid) assert.throws(() => plan(source, [a]), PlanError, JSON.stringify(a));
+});
+
+function send(body, params = {}, settings = env) {
+  return worker.fetch(new Request('https://worker.example/api/submit/maintenance', {
+    method: 'POST', headers: {Origin: new URL(site).origin, 'Content-Type': 'application/json'},
+    body: JSON.stringify(body), ...params
+  }), settings);
+}
+
+function mock(t, {permission = 'write', user = 123, current = revision, published = revision, existing = []} = {}) {
+  const writes = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === site + '/maintenance.json') return Response.json({...source, revision: published});
+    if (url === 'https://github.com/login/oauth/access_token') {
+      assert.equal(init.body.get('client_secret'), env.MAINTENANCE_CLIENT_SECRET);
+      assert.equal(init.body.get('code_verifier'), payload.verifier);
+      assert.equal(init.body.get('redirect_uri'), site + '/maintenance.html');
+      return Response.json({access_token: 'identity-only', scope: ''});
+    }
+    if (url === 'https://api.github.com/user') {
+      assert.equal(init.headers.Authorization, 'Bearer identity-only');
+      return Response.json({login: 'writer', id: 123});
+    }
+    assert.ok(url.startsWith('https://api.github.com/repos/org/repo/'));
+    assert.equal(init.headers.Authorization, 'Bearer ' + env.GITHUB_TOKEN);
+    const path = new URL(url).pathname.slice('/repos/org/repo'.length);
+    if (init.method === 'POST') {
+      writes.push({path, ...JSON.parse(init.body)});
+      return Response.json(path === '/pulls' ? {number: 10} : {sha: 'sha'});
+    }
+    if (path === '/collaborators/writer/permission') return Response.json({permission, user: {id: user}});
+    if (path === '/pulls') return Response.json(existing);
+    if (path === '/commits/main') return Response.json({sha: current, commit: {tree: {sha: 'base'}}});
+    if (path.startsWith('/contents/_data/')) {
+      assert.equal(new URL(url).searchParams.get('ref'), revision);
+      const key = path.split('/').pop().split('.')[0];
+      const lines = key === 'browse' ? 'cover: [BCDE2345]\n' :
+        source[key].map(item => '- id: ' + item.id + '\n  name: ' + item.name + '\n').join('');
+      return Response.json({content: Buffer.from('# Header\n' + lines).toString('base64')});
+    }
+    throw new Error('Unexpected request');
+  });
+  return writes;
+}
+
+test('only public OAuth settings are returned, with origin and configuration checks', async t => {
+  const network = t.mock.method(globalThis, 'fetch', assert.fail);
+  assert.deepEqual(await (await send({start: true})).json(), {clientId: 'client', redirect: site + '/maintenance.html'});
+  assert.equal((await send(payload, {headers: {Origin: 'https://evil.example'}})).status, 403);
+  assert.equal((await send(payload, {}, {...env, MAINTENANCE_CLIENT_SECRET: ''})).status, 503);
+  assert.equal((await send({...payload, verifier: ''})).status, 403);
+  assert.equal(network.mock.callCount(), 0);
+});
+
+for (const [options, expected] of [[{permission: 'read'}, 403], [{user: 321}, 403],
+  [{current: 'changed'}, 409], [{published: 'old'}, 409]]) {
+  test('no writes for ' + JSON.stringify(options), async t => {
+    const writes = mock(t, options);
+    assert.equal((await send(payload)).status, expected);
+    assert.deepEqual(writes, []);
+  });
+}
+
+test('invalid action at the end of a batch prevents all writes', async t => {
+  const writes = mock(t);
+  assert.equal((await send({...payload, actions: [...changes, changes.at(-1)]})).status, 400);
+  assert.deepEqual(writes, []);
+});
+
+test('builds a single reviewed proposal with server-selected paths, replacements and public notes', async t => {
+  const writes = mock(t, {permission: 'admin'});
+  const response = await send({...payload, directory: {}, branch: 'main', login: 'impostor'});
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {number: 10});
+  assert.deepEqual(writes.map(w => w.path), ['/git/trees', '/git/commits', '/git/refs', '/pulls']);
+  const [tree, commit, ref, pr] = writes;
+  assert.deepEqual(commit.parents, [revision]);
+  assert.equal(tree.base_tree, 'base');
+  assert.deepEqual(tree.tree.map(row => row.path), ['_data/categories.yml', '_data/tags.yml', '_data/browse.yml',
+    '_data/merchants/ABCD1234.json', '_data/merchants/BCDE2345.json']);
+  assert.ok(tree.tree[1].content.includes('name: "Painting & \\"drawing\\""'));
+  assert.equal(tree.tree[4].sha, null);
+  assert.match(ref.ref, /^refs\/heads\/maintenance\/[a-f0-9]{24}$/);
+  assert.equal(ref.ref, 'refs/heads/' + pr.head);
+  assert.equal(pr.base, 'main');
+  assert.match(pr.body, /writer/);
+  assert.match(pr.body, /Closed/);
+  assert.doesNotMatch(pr.body, /@owner|#98|impostor|secret/);
+});
+
+test('image replacements must decode as still WebP before creating a blob', async t => {
+  const writes = mock(t);
+  const replace = image => send({...payload, actions: [{...changes[6], changes: {image: 'data:image/webp;base64,' + image}}]});
+  assert.equal((await replace('AAAA')).status, 400);
+  assert.equal(writes.length, 0);
+  const webp = 'UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAgA0JaQAA3AA/vuUAAA=';
+  assert.equal((await replace(webp)).status, 201);
+  assert.equal(writes[0].content, webp);
+  const [record, image] = writes[1].tree;
+  assert.match(image.path, /^assets\/img\/merchants\/ABCD1234-[a-f0-9]{16}\.webp$/);
+  assert.equal(JSON.parse(record.content).image, image.path.split('/').pop());
+});
+
+test('a retry finds the existing PR without writing again', async t => {
+  const writes = mock(t, {existing: [{number: 23}]});
+  assert.deepEqual(await (await send(payload)).json(), {number: 23});
+  assert.deepEqual(writes, []);
+});

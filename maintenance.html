@@ -1,0 +1,78 @@
+---
+layout: page
+title: Directory maintenance
+description: Propose category, tag and merchant changes together for review on GitHub.
+style: maintenance
+---
+<section class="wrap maintenance" data-endpoint="{{ site.submission_url | escape }}" data-repo="{{ site.repo | escape }}">
+  <header class="intro">
+    <div class="eyebrow">Maintainer tools</div>
+    <h1>Directory maintenance</h1>
+    <p>Group changes into one pull request. The directory updates only after a reviewer merges it.</p>
+  </header>
+  <noscript>Enable JavaScript to build a maintenance proposal.</noscript>
+  <p id="status" role="status" tabindex="-1">Loading the directory…</p>
+  <div class="workspace" hidden>
+    <section class="composer" aria-labelledby="action-title">
+      <div class="panel-head">
+        <h2 id="action-title" tabindex="-1">New action</h2>
+        <button type="button" id="cancel" class="text-button" hidden>Cancel</button>
+      </div>
+      <div id="choices">
+        {% assign groups = "category,tag,merchant" | split: "," %}
+        {% for group in groups %}
+          <div class="group">
+            <h3>
+              {% if group == 'category' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Categories
+              {% elsif group == 'tag' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1.5"/></svg>
+                Tags
+              {% else %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6a3.4 3.4 0 0 1-6.7 0 3.3 3.3 0 0 1-6.6 0A3.4 3.4 0 0 1 2 9ZM9 21v-6h6v6"/></svg>
+                Merchants
+              {% endif %}
+              <span id="{{ group }}-count"></span>
+            </h3>
+            <div class="tools">
+              {% unless group == 'merchant' %}<button data-action="add-{{ group }}" aria-label="Add {{ group }}">Add</button>{% endunless %}
+              <button data-action="edit-{{ group }}" aria-label="Edit {{ group }}">Edit</button>
+              <button data-action="remove-{{ group }}" aria-label="Remove {{ group }}">Remove</button>
+            </div>
+          </div>
+        {% endfor %}
+        <p class="caption">Adding a business? Use the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a>.</p>
+      </div>
+      <form id="editor" hidden>
+        <div id="selection"></div>
+        <div id="fields"></div>
+        <div id="finish">
+          <label>Reviewer note <span>(optional)</span>
+            <input name="note" maxlength="500" placeholder="Why is this change needed?">
+          </label>
+          <p id="problem" role="alert"></p>
+          <button class="button" id="save">Add to proposal</button>
+        </div>
+      </form>
+    </section>
+    <section class="proposal" aria-labelledby="proposal-title">
+      <div class="panel-head">
+        <h2 id="proposal-title" tabindex="-1">Your proposal</h2>
+        <span id="total"></span>
+      </div>
+      <p id="empty">Choose an action to get started. Each change will appear here in the order it will be applied.</p>
+      <ol id="actions"></ol>
+      <div id="submit-area">
+        <p id="impact" class="caption"></p>
+        <button type="button" class="button" id="submit" disabled>
+          <img alt="" src="{{ '/assets/img/icons/github.svg' | relative_url }}" width="18" height="18">
+          Create pull request
+        </button>
+        <p class="caption">Sign in with a GitHub account that can write to this repository. Changes and notes will be public.</p>
+      </div>
+    </section>
+  </div>
+  <p class="help"><a href="{{ site.repo }}/pulls">Open pull requests ↗</a> <a href="{{ '/listing_review.html' | relative_url }}">Merchant review guide</a></p>
+</section>
+<script type="module" src="{{ '/assets/js/maintenance.js' | relative_url }}"></script>

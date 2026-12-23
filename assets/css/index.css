@@ -51,7 +51,7 @@ html:not(.enhanced) .interactive { display: none; }
 .search input::placeholder { color: #a1a29c; }
 .search kbd { font: 13px/22px var(--mono); color: #abaea6; border: 1px solid #444740; width: 23px; text-align: center; border-radius: 4px; }
 .search:focus-within kbd, .search:has(input:not(:placeholder-shown)) kbd { display: none; }
-/* Browse the six sections in the order defined in categories.yml. */
+/* Browse sections in the order defined in categories.yml. */
 .directory { padding-top: clamp(40px, 4vw, 60px); }
 .filters { margin-bottom: clamp(38px, 4vw, 58px); }
 .browse-heading, #section-tags { display: flex; align-items: center; }

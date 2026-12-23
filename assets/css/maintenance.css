@@ -1,0 +1,69 @@
+.maintenance { max-width: 1060px; margin-block: 62px 90px; }
+.intro { margin-bottom: 36px; }
+.intro .eyebrow { color: var(--gold); font-size: 11px; text-transform: uppercase; }
+.intro h1 { margin: 10px 0 14px; font-size: clamp(32px, 4vw, 49px); letter-spacing: -.045em; }
+.intro p { font-size: 16px; }
+.maintenance a, .text-button { color: var(--gold); }
+.maintenance a:hover, .text-button:hover { text-decoration: underline; }
+.workspace { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
+.workspace.sent { grid-template-columns: 1fr; }
+.composer, .proposal { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 0 26px 25px; }
+.composer { background: var(--surface); }
+.panel-head, .group, .tools, .group h3, .action-buttons, .help { display: flex; align-items: center; gap: 10px; }
+.panel-head, .group { justify-content: space-between; border-bottom: 1px solid var(--line); }
+.panel-head { min-height: 76px; }
+.panel-head h2 { font-size: 22px; letter-spacing: -.7px; }
+.group { min-height: 81px; flex-wrap: wrap; padding: 16px 0; }
+.group h3 { font-size: 16px; }
+.group svg { width: 19px; height: 19px; stroke: var(--gold); stroke-linejoin: round; fill: none; stroke-width: 1.6; }
+.group span, #total { color: var(--muted); font: 12px var(--mono); }
+.tools { gap: 6px; }
+.tools button { font-size: 13px; border: 1px solid #41443e; padding: 7px 12px; border-radius: 4px; }
+.tools button:hover { border-color: var(--gold); color: var(--gold); }
+.tools button:last-child:hover { border-color: #e8a395; color: #e8a395; }
+.caption, .text-button, #problem, .action-buttons button { font-size: 13px; line-height: 1.55; }
+#choices .caption, #submit-area { margin-top: 22px; }
+#empty { padding: 42px 4px; font-size: 15px; line-height: 1.65; border-bottom: 1px dashed #40443d; }
+#actions { margin: 0; padding: 0; list-style: none; counter-reset: change; }
+#actions li { padding: 19px 0 17px 36px; position: relative; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#actions li::before { counter-increment: change; content: counter(change, decimal-leading-zero); position: absolute; top: 22px; left: 0; color: var(--gold); font: 13px var(--mono); }
+#actions p { font-size: 14px; margin-top: 5px; }
+.action-buttons { gap: 18px; margin-top: 8px; }
+#submit { width: 100%; margin-bottom: 12px; }
+#submit img { filter: brightness(.15); }
+.maintenance button:disabled { opacity: .45; cursor: default; }
+#impact:not(:empty) { color: var(--ink); margin-bottom: 15px; }
+#editor label { display: block; font-size: 14px; font-weight: 500; margin: 17px 0 0; min-width: 0; }
+#editor label span { color: var(--muted); font-weight: 400; }
+#editor input, #editor select, #editor textarea {
+  display: block; margin-top: 6px; width: 100%; font: 400 15px/1.55 var(--sans); min-height: 43px;
+  color: var(--ink); padding: 9px 11px; background: var(--bg); border: 1px solid #41443e; border-radius: 4px;
+}
+#editor textarea { resize: vertical; }
+#editor textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+#editor .caption { margin-top: 10px; overflow-wrap: anywhere; }
+#editor .check { display: flex; align-items: center; gap: 10px; }
+#editor input[type=checkbox] { min-height: 0; width: 17px; height: 17px; margin: 0; accent-color: var(--gold); }
+#editor details { margin-top: 16px; }
+#editor summary { font-size: 14px; color: var(--gold); }
+#editor summary::before { content: '+ '; }
+#editor details[open] summary::before { content: '− '; }
+#editor .photo { display: block; width: 155px; aspect-ratio: 1.65; object-fit: contain; background: var(--bg); margin-top: 18px; }
+#save { margin-top: 20px; }
+#status:not(:empty) { padding: 15px 19px; margin-bottom: 22px; border: 1px solid #655838; border-radius: 5px; color: var(--ink); }
+#status a { font-weight: 600; }
+#problem:not(:empty) { color: #e8a395; margin-top: 16px; }
+.help { flex-wrap: wrap; gap: 10px 26px; margin-top: 26px; font-size: 14px; }
+@media (max-width: 1000px) {
+  .maintenance { margin-block: 38px 50px; max-width: 650px; }
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 19px; }
+}
+@media (max-width: 550px) {
+  .composer, .proposal { padding: 0 17px 20px; }
+  .panel-head { min-height: 63px; }
+  .panel-head h2 { font-size: 20px; }
+  .group { flex-direction: column; align-items: stretch; gap: 13px; }
+  .tools button { flex: 1; min-height: 40px; }
+  #editor input, #editor select, #editor textarea { font-size: 16px; }
+  #empty { padding: 24px 0; }
+}

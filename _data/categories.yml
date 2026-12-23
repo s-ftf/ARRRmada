@@ -1,4 +1,4 @@
-# The six sections appear in this order on the directory and merchant form.
+# Sections appear in this order on the directory and merchant form.
 - id: shopping
   name: Shopping
   hint: Clothing, food, home goods

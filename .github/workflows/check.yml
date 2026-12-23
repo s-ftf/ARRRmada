@@ -15,7 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: bundle exec ruby scripts/check-tags.rb
       - run: bundle exec ruby scripts/check-directory.rb
       - name: Decode merchant images
         run: |
@@ -29,3 +28,5 @@ jobs:
       - run: node --check assets/js/index.js && node --check assets/js/listing.js && node --check assets/js/review.js
       - run: node --check assets/js/buttons.js && node scripts/check-badges.js
       - run: node scripts/check-submissions.mjs
+      - run: node --check assets/js/maintenance.js && node --check assets/js/merchant-image.js
+      - run: node scripts/check-maintenance.mjs

@@ -13,7 +13,7 @@ function check(ok, message) {
 
 // Canvas may add an ICC profile. Strip it, check both canvas and frame sizes,
 // and reject animation, extra metadata or trailing data.
-function validateWebP(data) {
+export function validateWebP(data) {
   const invalid = 'Choose a valid still WebP image up to 600 × 600 pixels.';
   check(data.length >= 26 && data.toString('latin1', 0, 4) === 'RIFF' &&
     data.readUInt32LE(4) === data.length - 8 && data.toString('latin1', 8, 12) === 'WEBP', invalid);
