@@ -1,7 +1,39 @@
-<!DOCTYPE html>
-  {% include head.html %}
-  <body>
-  {{ content }}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <title>{{ page.title | escape }} · {{ site.title }}</title>
+  {% assign emblem = '/assets/img/logo/arrrmada-emblem-light.svg' | relative_url %}
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{ '/assets/img/site/Pirate_Logo_Ship_Gold.svg' | relative_url }}">
+  <link rel="preload" as="font" type="font/woff2" href="{{ '/assets/fonts/inter.woff2' | relative_url }}" crossorigin>
+  <link rel="stylesheet" href="{{ '/assets/css/global.css' | relative_url }}">
+  {% if page.style %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.style | append: '.css' | relative_url }}">{% endif %}
+  {% if page.script %}<script defer src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}"></script>{% endif %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="{{ '/' | relative_url }}" aria-label="ARRRmada home">
+        <img src="{{ emblem }}" alt="" width="45" height="45">
+        <span>ARRR<span>mada</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Directory</a>
+        <a href="{{ '/donation_buttons.html' | relative_url }}"{% if page.style == 'buttons' %} aria-current="page"{% endif %}>Payment buttons</a>
+        <a class="repo-link" href="{{ site.repo }}"><img alt="" src="{{ '/assets/img/icons/github.svg' | relative_url }}" width="18" height="18">GitHub</a>
+      </nav>
+      <a class="button add-listing" href="{{ '/listing_tool.html' | relative_url }}">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
+        List a merchant
+      </a>
+    </div>
+  </header>
+  <main id="main">{{ content }}</main>
   {% include footer.html %}
-  </body>
+</body>
 </html>

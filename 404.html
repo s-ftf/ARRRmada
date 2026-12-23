@@ -1,15 +1,10 @@
 ---
-permalink: /404.html
 layout: page
-lang: en 
-locale: en_US
+title: Page not found
+permalink: /404.html
 ---
-<div class="container-404">
-  <h1>404</h1>
-  <p><strong>Requested page not found :(</strong></p>
-  <a href="{{ site.baseurl }}/index">
-    <img style="width: 100%; display: block; margin: 60px auto 40px;"
-      src="{{ site.baseurl }}/assets/img/site/404.gif"/>
-  </a>
-  <a class="btn" href="{{ site.baseurl }}/index">Walk the Plank</a>
-</div>
+<section class="wrap prose">
+  <h1>Page not found</h1>
+  <p>The page may have moved. You can search for merchants by name, product or tag.</p>
+  <a class="button" href="{{ '/' | relative_url }}">Search the directory</a>
+</section>

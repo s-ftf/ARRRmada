@@ -1,210 +1,110 @@
-/* ----- button-description  section ----- */
-.button-description {
-    background: linear-gradient(0deg, var(--dark) 20%, #070302 100%) no-repeat;
-    padding: 40px 0px 0px;
-    text-align: center;
+.badges { padding-block: 48px 12px; }
+.badges h1 { font-size: clamp(34px,4vw,54px); letter-spacing: -.045em; }
+.badges .intro { margin: 14px 0 34px; max-width: 650px; font-size: 17px; }
+.badges a, .badges summary { color: var(--gold); }
+.badges a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.builder {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: start;
+  gap: clamp(25px,4vw,64px);
 }
-.button-description .divider {
-    margin: 0px;
-    position: relative;
-    bottom: -10px;
+.designs, .setup { min-width: 0; border: none; padding: 0; margin: 0; }
+.designs legend, .setup label[for], .usage h2 {
+  display: block;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 550;
+  letter-spacing: -.6px;
 }
-.donation-hero {
-    background-size: cover; 
-    background-position: center;
-    background-color: #020202;
+.builder h2 {
+  color: #c0c3bc;
+  font: 500 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
 }
-@media screen and (min-width:1200px) {
-    .donation-hero {
-        background-size: contain;background-position: right;background-color: #020202;
-    }   
+.designs h2 { margin: 22px 0 12px; }
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.button-description .description {
-    background: linear-gradient(180deg, #23252d96 20%, transparent 100%) no-repeat;
-    border-radius: 20px 20px 0px 0px;
-    padding: 80px 5%;
-    width: 100%;
-    max-width: 700px;
-    margin: auto;
-    display: block;
-    text-align: left;    
-    color:var(--text-main);
+.choice {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  min-height: 94px;
+  aspect-ratio: 1.76;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #1c1e1d;
+  padding: 20px 12px 13px;
+  cursor: pointer;
 }
-.button-description h2 {
-    text-shadow: 2px 2px 2px rgba(0, 0, 0, 0.774); 
-    margin: 0px auto 40px;
-    color: var(--pirate-doubloon);
-    text-align: center;
+.choice:hover { border-color: var(--accent); }
+.choice:has(:checked) { border-color: var(--gold); background: #2a281e; box-shadow: inset 0 0 0 1px var(--gold); }
+.choice img { width: 100%; }
+.choice input {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
 }
-.button-description .description p {
-    margin-top: 20px;
+.choice:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
+.choice input:focus-visible { outline: none; }
+.setup p { margin-top: 8px; font-size: 14px; line-height: 1.55; }
+.setup textarea {
+  display: block;
+  margin: 14px 0 0;
+  padding: 12px;
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #51574c;
+  border-radius: 4px;
+  font: 15px/1.45 var(--mono);
+  color: var(--ink);
+  background: #191b19;
 }
-.button-description .donation-container {
-    margin: 40px auto 20px;
-    display: inline-block;
-    width: 100%;
-    max-width: 800px;
-    text-align: center;
-    vertical-align: top;
+.setup textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.setup textarea[aria-invalid="true"] { border-color: #ea9279; }
+#validation { color: #fda892; }
+#validation:empty, #message:empty { margin: 0; }
+.preview { margin-block: 22px; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.preview-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+#sample { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin-top: 14px; }
+#sample summary:hover { filter: var(--gold-glow); }
+#hint { text-align: center; font-size: 13px; margin-top: 14px; }
+.popup-option { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 550; }
+.popup-option input { margin: 0; width: 17px; height: 17px; accent-color: var(--gold); }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+.actions .button:disabled { opacity: .55; }
+#source { margin: 16px 0; font-size: 14px; }
+#source textarea { font-size: 12px; }
+.usage { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+.usage p { margin-top: 12px; max-width: 760px; }
+@media (max-width: 940px) {
+  .builder { grid-template-columns: 1fr 1fr; }
+  .badge-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-.button-description .donation-container .donation-image {
-    -webkit-filter: drop-shadow(5px 5px 5px #22222281);
-    filter:         drop-shadow(5px 5px 5px #22222286); 
+@media (max-width: 740px) {
+  .badges { padding-top: 30px; }
+  .badges .intro { font-size: 15px; margin-bottom: 22px; }
+  .builder { grid-template-columns: minmax(0,1fr); gap: 30px; }
+  .badge-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .choice { min-height: 64px; padding: 16px 6px 8px; aspect-ratio: 1.6; }
+  .choice input { width: 12px; height: 12px; top: 4px; right: 4px; }
+  .designs h2 { margin: 16px 0 8px; }
+  .setup textarea { font-size: 16px; }
+  .actions .button { padding-inline: 12px; }
 }
-.button-description .donation-container .clickme {
-    display: block;
-    color: var(--pirate-cloud);
-    font-size: 16px;
-}
-
-/* ----- button-builder section ----- */
-.button-builder {
-    background:linear-gradient(to bottom,var(--lighter-grey) 0%, var(--darker-grey) 100%);
-    padding: 10px 0px 20px;
-}
-.button-builder h2 {
-    width: 100%;
-    text-align: center;
-    margin-bottom: 20px;
-    font-size: 48px;
-    font-weight: bold;
-    color: var(--pirate-doubloon);
-    text-shadow: 6px 6px 12px #262729;
-}
-.button-builder p {
-    width: 100%;
-    max-width: 800px;
-    margin-inline: auto;
-    text-align: center;
-    margin-bottom: 40px;
-}
-.button-builder h3 {
-    margin: 80px 0px 20px;
-    color: var(--pirate-cloud);
-}
-.button-builder #imageContainer {
-    width: 100%;
-    text-align: center;
-}
-.button-builder #imageContainer img {
-    width: 100%;
-    max-width: 190px;
-    margin: 20px 30px;
-    filter: drop-shadow(0.25rem 0.25rem 0.5rem #00000054);
-    transition: all 0.5s ease;
-    position: relative;
-    cursor: pointer;
-   
-}
-.button-builder .img-wrapper {
-    display: inline-block;
-    position: relative;
-    width: 100%;
-    max-width: 190px;
-    margin: 20px 30px;
-    transition: all 0.5s ease;
-}  
-.button-builder .img-wrapper img {
-    width: 100%;
-    filter: drop-shadow(0.25rem 0.25rem 0.5rem #00000054);
-}
-.button-builder .img-wrapper.selected {
-    transform: scale(1.2); /* increase size by 10% */
-}  
-.button-builder .img-wrapper.selected::before {
-    content: "✔"; 
-    position: absolute;
-    top: 10px; 
-    right: -20px;
-    font-size: 30px; 
-    color: greenyellow;
-    background-color: #333; 
-    z-index: 100; 
-    height: 30px;
-    width: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%; 
-    border: 2px solid greenyellow;
-    filter: drop-shadow(4px 4px 8px #000000);
-}
-.button-builder #imageContainer {
-    width: 100%;
-    text-align: center;
-}  
-.button-builder #address {
-    width: 100%;
-    max-width: 740px;
-    height: 32px;
-    display: block;
-    font-size: 16px;
-    padding: 5px 20px;
-    background-color: var(--pirate-cloud);
-    border: 1px solid var(--pirate-neon);
-    margin-left: 20px;
-}
-.button-builder .btn,
-.button-builder label {
-    margin-left: 20px;
-    text-align: left;
-}
-.button-builder #message {
-    color: var(--red-highlight);
-    text-align: left;
-    font-size: 16px;
-    display: block;
-    margin-top: 20px;
-    margin-left: 20px;
-}
-
-.button-builder #step4header {
-    opacity: 0;
-    transition: all 2s ease-in-out;
-}
-.button-builder #step4 {
-    display: block;
-    width:0px;
-    height: 0px;
-    overflow: hidden;
-    transition: all 1.2s ease-in-out;
-}
-.button-builder #codeBlock {
-    background-color: #2b2b2b;
-    padding: 30px 40px;
-    margin-left: 20px;
-    margin-bottom: 80px;
-    font-family: monospace;
-    color: #a0adbb;
-    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.137);
-    display: block;
-}
-.button-builder #codeBlock .key {
-    color: #c077d9;
-}
-.button-builder #codeBlock .value {
-    color: #8aae68;
-}
-
-.donation-divider {
-    background-color: var(--darker-grey);
-    padding: 0px;
-    margin: 0px;
-    position: relative;
-    height: 140px;
-}
-@media screen and (min-width:1800px) {
-    .donation-divider {
-        height: 300px;
-    } 
-}
-.donation-divider img {
-    padding: 0px;
-    margin: 0px;
-    position: absolute;
-    bottom: -10px;
-    right: 0;
-    width: 100%;
-    min-width: 1100px;
-    z-index: 0;
+@media (max-width: 390px) {
+  #address { min-height: 125px; }
+  .preview { padding-inline: 10px; }
 }

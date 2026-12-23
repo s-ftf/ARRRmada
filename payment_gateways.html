@@ -1,78 +1,16 @@
 ---
 layout: page
-css-list:
-  - "assets/css/gateways.css"
+title: Payment gateway status
+description: Direct ARRR checkout with Pirate BTCPay Server and the current status of other payment integrations.
 ---
-<!-- hero section -->
-<section class="hero-section">
-  <div class="content">  
-    <div class="coin">    
-      <img class="digital-coin" src="{{ site.baseurl }}/assets/img/site/p_coin.png" />
-    </div>
-    <div>
-      <h1>Payment Gateways</h1>
-      <strong>Solutions to accept ARRR</strong>
-      <p>
-        Pirate Chain provides options for accepting ARRR across various platforms including WordPress, 
-        HTML, Shopify, and more. Discover all payment solutions here.
-      </p>
-      <a class="btn" href="{{ site.baseurl }}/" title="View Pirate Chain merchants">◄ HOME</a>
-    
-    </div>
-  </div>
-  <!-- boxes animation -->
-  <div class="boxes"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div> 
-</section>
-
-<!-- gateway-explanation section -->
-<section class="gateway-explanation">
-  <div class="content"> 
-    <img class="p" alt="pirate logo" src="{{ site.baseurl }}/assets/img/logo/Pirate_Logo_P_Gold.svg" />   
-    <h2>Boost your business with the Pirate Chain Privacy Coin</h2> 
-    <p>
-        Ready to accept cryptocurrency payments, especially with ARRR? Explore more about our merchant solutions. 
-    </p>    
-
-    <div class="solutions">
-      <div class="left-box">
-        <img alt="payment gateways" src="{{ site.baseurl }}/assets/img/site/gateways.jpg"/>
-      </div>
-      <div class="right-box">
-        <h2>Which Gateways Support ARRR?</h2>
-        <p>
-          The gateways detailed here enable you to accept ARRR payments on your website. 
-          Together with our partners, we provide various options to accept e-commerce transactions, 
-          donations, service fees, and more.
-        </p>
-        <p>
-          In the Pirate Chain network, all transactions remain anonymous. Accept ARRR payments directly, with no 
-          intermediaries or middle-man. You can opt for a free WordPress/WooCommerce solution, or select Shopify, 
-          OpenCart, HTML, or a multi-platform alternative.
-        </p>
-        <p>
-          Should you have any inquiries or require assistance with the individual gateways, feel free to 
-          reach out to us on the community <a title="chat at the community discord" href="https://pirate.black/discord">Discord</a>.
-        </p>
-        </div>
-    </div>
-    </div>
-    <img class="divider" src="{{ site.baseurl }}/assets/img/site/triangle-bottom.svg" />
-  </section>
-
-<!-- gateways-section -->
-<section class="gateway-listings-section">
-  <div class="content"> 
-    {% for gateway in site.data.gateways %}    
-        <a href="{{ gateway.url}}"
-        title="go to {{ gateway.name }}'s website"
-        class="gateway-box" >
-          <div class="gateway-imgbox">
-            <img  src="{{ site.baseurl }}/assets/img/gateways/{{ gateway.img}}" 
-                  alt="{{ gateway.name }}" />
-          </div>
-          <h3>{{ gateway.name }}</h3>
-          <p class="description">{{ gateway.desc | truncate: 300, "..." }}</p>
-        </a>       
-    {% endfor %}
-  </div>
+<section class="wrap prose">
+  <h1>Payment gateway status</h1>
+  <h2>Pirate BTCPay Server</h2>
+  <p>Pirate Chain offers a <a href="https://github.com/PirateNetwork/pirate-btcpay">self-hosted BTCPay Server integration</a> for direct ARRR payments. Its default setup uses Sapling addresses (zs1).</p>
+  <p>Support for Ironwood addresses (pirate1) is on a <a href="https://github.com/PirateNetwork/pirate-btcpay/tree/dev-ironwood">development branch</a>. We have not verified a complete Ironwood checkout. Before accepting orders, check that a payment reaches your wallet and marks the correct invoice as paid.</p>
+  <p>For donations or payments you confirm yourself, you can <a href="{{ '/donation_buttons.html' | relative_url }}">create a payment button</a>.</p>
+  <h2>Other integrations</h2>
+  <p>We removed the five previous recommendations. We could not verify a complete checkout with current Pirate Chain wallets for any of them.</p>
+  <p>Read the <a href="{{ site.repo }}/blob/main/GATEWAYS.md">gateway review</a> for the code and compatibility findings. If you maintain an integration, please <a href="{{ site.repo }}/issues/new">share the tested versions and results</a>.</p>
+  <a class="button" href="{{ '/' | relative_url }}">Browse merchants</a>
 </section>

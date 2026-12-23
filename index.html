@@ -1,140 +1,106 @@
 ---
 layout: page
-css-list:
-  - "assets/css/index.css"
-javascript-list:
-  - "assets/js/index.js"
+title: Where to spend ARRR
+style: index
+script: index
 ---
-<!-- hero section -->
-<section class="hero-section">
-  <div class="content">      
-    <img class="logo" src="{{ site.baseurl }}/assets/img/logo/arrrmada-emblem-light.png"/>
-    <div>
-      <h1><span class="arrr">ARRR</span>mada</h1>
-      <strong>ARRR accepted here</strong>
-      <p>
-        A directory of Pirate Chain merchants<br />
-        and online commerce tools
-      </p>
-      <a class="btn" href="{{ site.baseurl }}#merchants-section" title="View Pirate Chain merchants">Merchant List</a>
-      <a class="btn" href="{{ site.baseurl }}/payment_gateways" title="Gateways for acceptng payments">Payment Gateways</a>
-      <a class="btn" href="{{ site.baseurl }}/donation_buttons" title="Add a donation button to your website">Donation Buttons</a>
+<section class="hero" aria-labelledby="directory-title">
+  <div class="wrap">
+    <div class="chart" aria-hidden="true"></div>
+    <div class="intro">
+      <h1 id="directory-title">Where to spend <span>ARRR</span></h1>
+      <p>Discover shops and services that accept Pirate Chain.</p>
+      <div class="search interactive" role="search">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+        <input id="query" type="search" autocomplete="off" placeholder="Search merchants, products or tags" aria-label="Search merchants, products or tags" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <noscript>Browse all merchants below. Search and filtering require JavaScript.</noscript>
     </div>
   </div>
 </section>
 
-<!-- description section -->
-<section class="description-section">
-  <div class="content"> 
-    
-    <div class="description">      
-      <h3>Your Harrrbour for Secure and Private E-Commerce</h3>
-      <p>
-        The ARRRmada is a fleet of merchant ships, including stores, service providers, and 
-        businesses, that accept ARRR as a trusted form of payment. ARRR, the native currency of the Pirate Chain 
-        network, blends the convinince of online transactions with the privacy of using cash, making it an ideal 
-        choice for the digital economy.
-      </p>
-      <p>
-        Our incredible merchants are at the heart of growing a strong commerce based community. If you are a online merchant
-         that values privacy and financial sovereignty, consider joining the ARRRmada and begin accepting ARRR today!
-
-        <a class="btn" href="{{ site.baseurl }}/listing_tool" title="Add your store to the directory">List Your Store +</a>
-      </p>
-    </div>
-    <div class="merchants">
-      <p>
-        <img src="{{ site.baseurl }}/assets/img/icons/anchor.svg" alt="just an anchor" />
-        <span id="merchantCount" class="count">{{ site.data.merchants.size }}</span>
-        MERCHANTS
-      </p>
-    </div>    
-  </div>
-
-  <!-- waves effect -->
-  <svg class="editorial" style="z-index: 20000;"
-      xmlns="http://www.w3.org/2000/svg"
-      xmlns:xlink="http://www.w3.org/1999/xlink"
-      viewBox="0 24 150 28 "
-      preserveAspectRatio="none">
-    <defs>
-      <path id="gentle-wave"
-      d="M-160 44c30 0 
-      58-18 88-18s
-      58 18 88 18 
-      58-18 88-18 
-      58 18 88 18
-      v44h-352z" />
-    </defs>
-    <g class="parallax1">
-      <use xlink:href="#gentle-wave" x="50" y="3" fill="rgba(32,32,54,.4)"/>
-    </g>
-    <g class="parallax2">
-      <use xlink:href="#gentle-wave" x="50" y="0" fill="rgba(21,19,38,0.7)"/>
-    </g>
-    <g class="parallax3">
-      <use xlink:href="#gentle-wave" x="50" y="9" fill="rgba(32,32,54,.8)"/>
-    </g>
-    <g class="parallax4" style="z-index:999999;">
-      <use xlink:href="#gentle-wave" x="50" y="6" fill="rgba(35,37,45,1)"/>  
-    </g>
-  </svg>
-</section>
-
-<!-- merchants section -->
-<section class="merchants-section" id="merchants-section">
-  <div class="content">
-    <img class="pah" src="{{ site.baseurl }}/button/button0.png" alt="Pirate Chain (ARRR) Accepted here button" />
-    <h2>Merchant Directory</h2>
-    
-    <div id="tag-buttons">
-      <h2>Viewing: <span id="current_tag">All</span></h2>
-      {% assign sortedTags = site.data.tags | sort: 'name' %}
-      {% for tag in sortedTags %}
-        {% assign is_used = false %}
-        {% assign count = 0 %}
-        {% for merchant in site.data.merchants %}
-          {% if merchant.tags contains tag.id %}
-            {% assign is_used = true %}
-            {% assign count = count | plus: 1 %}
-          {% endif %}
-        {% endfor %}
-        {% if is_used %}
-          <button id="{{ tag.id }}" title="View {{ count }} {{ tag.name }} listings" 
-          onclick="filterByTag('{{ tag.id }}', '{{ tag.name }}')"> {{ tag.name }} <span class="count">{{ count }}</span></button>
-        {% endif %}
-      {% endfor %}
-      <button class="showall" onclick="showAll()"> Show All </button>
-    </div>
-  </div>
-
-    {% for merchant in site.data.merchants %}
-    <div class="merchant-box" 
-         data-tags='{{ merchant.tags | join: "," }}'
-         id="{{ merchant.id }}" 
-         title="go to {{ merchant.name }}'s website" >        
-      <a href="{{ merchant.url }}">
-        <div class="merchant-imgbox">
-          <img class="merchant-img lazy"
-               data-src="{{ site.baseurl }}/assets/img/merchants/{{ merchant.image }}" 
-               src="{{ site.baseurl }}/assets/img/site/default_merchant.png"
-               alt="{{ merchant.name }}">
+<section class="wrap directory" aria-label="Merchant directory">
+  <div class="interactive filters">
+    <div class="browse-heading">
+      <h2>
+        <img src="{{ '/assets/img/icons/anchor.svg' | relative_url }}" alt="" width="23" height="23">
+        Browse merchants <span id="merchant-count" aria-hidden="true">({{ site.data.merchants | size }})</span>
+      </h2>
+      <div class="controls">
+        <label class="sort"><span>Sort by</span>
+          <select id="sort" aria-label="Sort merchants">
+            <option value="relevance" hidden>Relevance</option>
+            <option value="asc" selected>A to Z</option>
+            <option value="desc">Z to A</option>
+          </select>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </label>
+        <div class="views" role="group" aria-label="Layout">
+          <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Gallery">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 1.5h5.6v5.6H1.5zM11 1.5h5.6v5.6H11zM1.5 11h5.6v5.6H1.5zM11 11h5.6v5.6H11z"/></svg>
+          </button>
+          <button type="button" data-view="list" aria-pressed="false" aria-label="List view" title="List">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4h3m3 0h12M1 10h3m3 0h12M1 16h3m3 0h12"/></svg>
+          </button>
         </div>
-        <h2>{{ merchant.name }}</h2>
-        <p class="merchant-description">{{ merchant.description | truncate: 160, "..." }}</p>
-      </a>               
-      <div class="tag-box">
-        {% for tag_id in merchant.tags %}
-            {% assign tag = site.data.tags | where: "id", tag_id | first %}
-            <a href="{{ site.baseurl }}/#merchants-section" 
-               class="tag-btn" 
-               onclick="filterByTag('{{ tag.id }}', '{{ tag.name }}')" 
-               title="show merchants with the {{ tag.name }} tag" 
-               data-tag-id="{{ tag.id }}">
-              {{ tag.name }}
-            </a>
-        {% endfor %}
       </div>
     </div>
-    {% endfor %}
+    <div id="categories" role="group" aria-label="Merchant categories">
+      {% for category in site.data.categories %}
+        <button type="button" class="category" data-category="{{ category.id }}" data-legacy="{{ category.legacy_ids | join: ',' }}" aria-pressed="false">
+          <span>{{ category.name | escape }}</span><small></small>
+          <span class="hint">{{ category.hint | escape }}</span>
+        </button>
+      {% endfor %}
+    </div>
+    <div id="section-tags" role="group" aria-label="Tags in this category" hidden>
+      <button type="button" id="section-all" aria-pressed="true">All in this section</button>
+      {% for tag in site.data.tags %}
+        <button type="button" data-tag="{{ tag.id }}" data-section="{{ tag.category }}" data-legacy="{{ tag.legacy_ids | join: ',' }}"
+                data-aliases="{{ tag.aliases | join: ' ' | escape }}" aria-pressed="false" hidden>
+          <span>{% if tag.general %}General{% else %}{{ tag.name | escape }}{% endif %}</span><small></small>
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="listings">
+    <span id="result-status" role="status"></span>
+    <div id="selection" hidden>
+      <button type="button" id="clear-search" hidden></button>
+    </div>
+    <div class="merchants" id="merchants-section">
+      {% for entry in site.data.merchants %}
+        {% assign merchant = entry[1] %}
+        {% include merchant.html %}
+      {% endfor %}
+    </div>
+    <div id="empty" hidden>
+      <h3>No matching merchants</h3>
+      <p>Try another tag or a shorter search.</p>
+      <button class="button secondary reset" type="button">Show all merchants</button>
+    </div>
+    <a class="back-top" href="#main">Back to top ↑</a>
+  </div>
 </section>
+
+<dialog id="details" aria-labelledby="detail-name">
+  <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+  <img alt="" id="detail-image">
+  <div class="detail-copy">
+    <h2 id="detail-name"></h2>
+    <p id="detail-url"></p>
+    <p id="detail-description"></p>
+    <p id="detail-payment"></p>
+    <p id="detail-checked"></p>
+    <div class="detail-actions">
+      <a class="button" id="detail-visit" target="_blank" rel="noopener noreferrer">Visit merchant ↗</a>
+      <a class="button secondary" id="detail-edit" href="{{ '/listing_tool.html' | relative_url }}">Suggest an edit</a>
+    </div>
+    <div class="detail-actions">
+      <button type="button" id="copy-link">Copy listing link</button>
+      <a id="report" href="{{ site.repo }}/issues/new">Report an issue ↗</a>
+    </div>
+    <input id="share-url" readonly aria-label="Listing link" hidden>
+  </div>
+</dialog>

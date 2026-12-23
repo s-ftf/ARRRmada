@@ -1,0 +1,144 @@
+# Run with Ruby from a checkout or use --built after a Jekyll build.
+require "date"
+require "json"
+require "uri"
+require "yaml"
+
+Dir.chdir(File.expand_path("..", __dir__))
+
+def check(condition, message)
+  abort "#{@file}: #{message}" unless condition
+end
+
+def text?(value)
+  value.is_a?(String) && !value.strip.empty?
+end
+
+def numeric_ids?(values)
+  values.is_a?(Array) && values.uniq == values && values.all? { |id| id.is_a?(Integer) && id.positive? }
+end
+
+def read_labels(path)
+  @file = path
+  rows = YAML.safe_load_file(path)
+  check(rows.is_a?(Array) && !rows.empty?, "expected a nonempty list")
+  names = rows.map do |row|
+    check(row.is_a?(Hash) && text?(row["name"]), "each entry needs a name")
+    check(numeric_ids?(row.fetch("legacy_ids", [])), "#{row['name']} needs distinct positive integers for legacy_ids")
+    row["name"].strip.downcase
+  end
+  check(names.uniq == names, "names must be unique")
+  rows
+end
+
+categories = read_labels("_data/categories.yml")
+category_ids = categories.map do |category|
+  slug = category["id"]
+  check(slug.is_a?(String) && slug.match?(/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/),
+        "expected a lowercase category slug for #{category['name']}")
+  check(text?(category["hint"]), "missing hint for #{slug}")
+  slug
+end
+check(category_ids.uniq == category_ids, "category IDs must be unique")
+
+tags = read_labels("_data/tags.yml")
+ids = tags.map { |tag| tag["id"] }
+check(numeric_ids?(ids), "expected unique positive tag IDs")
+tags.each do |tag|
+  name = tag["name"]
+  check(!name.include?(","), "tag names cannot contain commas")
+  check(category_ids.include?(tag["category"]), "unknown category for #{name}")
+  aliases = tag.fetch("aliases", [])
+  check(aliases.is_a?(Array) && aliases.all? { |label| text?(label) }, "expected a list of aliases for #{name}")
+  check([true, false].include?(tag.fetch("general", false)), "general must be a boolean for #{name}")
+end
+category_ids.each do |slug|
+  fallbacks = tags.count { |tag| tag["category"] == slug && tag["general"] }
+  check(fallbacks == 1, "expected one General subsection for #{slug}")
+end
+
+# Each old numeric link must resolve to one active tag or one category.
+@file = "_data/categories.yml and _data/tags.yml"
+legacy_ids = (categories + tags).flat_map { |row| row.fetch("legacy_ids", []) }
+check(legacy_ids.uniq == legacy_ids && (legacy_ids & ids).empty?, "retired IDs must be unique and cannot be active tag IDs")
+
+merchants = {}
+urls = {}
+Dir["_data/merchants/*"].sort.each do |path|
+  @file = path
+  filename = File.basename(path)
+  check(filename.match?(/\A[a-zA-Z0-9]{8}\.json\z/), "expected an eight-character merchant ID and .json")
+  record = JSON.parse(File.read(path))
+  id = record.fetch("id")
+  check(filename == "#{id}.json", "the merchant ID must match the filename")
+  {"name" => 35, "description" => 160, "url" => 500, "payment" => 160}.each do |key, limit|
+    next if key == "payment" && !record.key?(key) # Legacy listings predate payment instructions.
+    text = record[key]
+    check(text.is_a?(String) && (1..limit).cover?(text.strip.length), "expected #{key} with 1–#{limit} characters")
+  end
+  if record.key?("confirmed_on")
+    date = Date.iso8601(record["confirmed_on"])
+    check(record["confirmed_on"] == date.iso8601 && date <= Time.now.utc.to_date && record.key?("payment"),
+          "confirmation needs a date through today (YYYY-MM-DD) and payment instructions")
+  end
+
+  url = URI.parse(record["url"])
+  check(url.is_a?(URI::HTTP) && url.host && !url.userinfo, "expected an HTTP(S) URL without credentials")
+  key = url.normalize.to_s
+  check(!urls.key?(key), "duplicate URL also used by #{urls[key]}")
+  urls[key] = id
+
+  selected = record["tags"]
+  check(selected.is_a?(Array) && (1..6).cover?(selected.size) && selected.uniq == selected, "choose 1–6 distinct tags")
+  missing = selected - ids
+  check(missing.empty?, "unknown tag IDs #{missing.inspect}")
+  # Historical assignments can include IDs that never had a label.
+  check(numeric_ids?(record.fetch("legacy_tags", [])), "legacy_tags must be a list of distinct positive integers")
+
+  image = record.fetch("image")
+  check(image.match?(/\A[\p{L}0-9 _-]+\.webp\z/), "expected a WebP filename")
+  file = File.join("assets/img/merchants", image)
+  check(File.file?(file) && !File.symlink?(file), "missing merchant image #{image}")
+  header = File.binread(file, 12)
+  check(header.start_with?("RIFF") && header[8, 4] == "WEBP", "expected WebP data in #{image}")
+  merchants[id] = record
+rescue JSON::ParserError, KeyError, URI::InvalidURIError, Date::Error, TypeError => error
+  abort "#{path}: #{error.message}"
+end
+
+@file = "_data/browse.yml"
+display = YAML.safe_load_file(@file)
+check(!merchants.empty?, "merchant directory is empty")
+covers = display.fetch("cover")
+check(covers.uniq == covers && (covers - merchants.keys).empty?, "check the IDs in cover")
+
+if ARGV.include?("--built")
+  @file = "_site"
+  entries = JSON.parse(File.read("_site/merchants.json"))
+  by_id = entries.to_h { |entry| [entry.fetch("id"), entry] }
+  check(entries.size == merchants.size && by_id == merchants, "merchant export mismatch")
+  check(JSON.parse(File.read("_site/tags.json")) == tags, "tag export mismatch")
+  check(JSON.parse(File.read("_site/categories.json")) == categories, "category export mismatch")
+  page = File.read("_site/index.html")
+  buttons = page.scan(/<button type="button" class="category" data-category="([^"]+)"/).flatten
+  check(buttons == category_ids, "show the directory sections in the configured order")
+  editor = File.read("_site/listing_tool.html")
+  check(!File.exist?("_site/worker"), "exclude the Worker from the public site")
+  config = YAML.safe_load_file("_config.yml")
+  if config["submission_url"].to_s != ""
+    check(text?(config["turnstile_site_key"]), "missing public Turnstile key")
+    check(editor.include?(%Q(data-endpoint="#{config['submission_url']}")) &&
+          editor.include?(%Q(data-sitekey="#{config['turnstile_site_key']}")), "check submission settings")
+  end
+  section_options = editor[/<select class="section-select".*?<\/select>/m]
+  tag_options = editor[/<template id="tag-list".*?<\/template>/m]
+  check(section_options && section_options.scan(/<option value="([^"]+)"/).flatten == category_ids,
+        "show the same sections in the merchant form")
+  check(tag_options && tag_options.scan(/value="(\d+)" data-section="([^"]+)"/) ==
+        tags.map { |tag| [tag["id"].to_s, tag["category"]] }, "check merchant form subsections")
+  panel = page[/<div id="section-tags".*?<\/div>/m]
+  check(panel && panel.scan(/data-tag="(\d+)"/).flatten.map(&:to_i).sort == ids.sort, "show each tag once in the index")
+  cards = page.scan(/<article class="merchant" id="([^"]+)"/).flatten
+  check(cards.sort == merchants.keys.sort, "render each merchant exactly once")
+end
+puts "Checked #{merchants.size} merchants, their images, #{tags.size} tags and #{categories.size} categories."

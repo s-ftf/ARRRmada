@@ -1,5 +1,28 @@
-_site
-.sass-cache
-.jekyll-cache
-.jekyll-metadata
-vendor
+# Jekyll build output and caches
+/_site/
+/.sass-cache/
+/.jekyll-cache/
+/.jekyll-metadata
+
+# Bundler and local dependencies
+/.bundle/
+/vendor/
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Local configuration and logs
+/_config.local.yml
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.log
+
+# Editor backups and OS metadata
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

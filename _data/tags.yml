@@ -1,62 +1,139 @@
-- id: 1
-  name: 3d Printing & Modeling
-- id: 3
-  name: Activisim
-- id: 4
-  name: Artwork
-- id: 5
-  name: Auto Parts & Marine
-- id: 7
-  name: Blogs & Podcasts
-- id: 8
-  name: Books
+# Keep numeric IDs stable in shareable links and merchant records.
+# Retired IDs redirect to the closest tag, or to a category in categories.yml.
 - id: 9
-  name: Clothing & Accessories
-- id: 10
-  name: Collectibles
-- id: 12
-  name: Crypto
-- id: 16
-  name: Education
+  name: Clothing & accessories
+  category: shopping
+  aliases: [apparel, fashion]
 - id: 20
-  name: Food & Beverages
-- id: 24
-  name: Gardening
-- id: 26
-  name: Graphic Design
-- id: 27
-  name: Health and Wellness
+  name: Food & drink
+  category: shopping
+  aliases: [beverages, restaurants, groceries]
 - id: 28
-  name: Home Decor & Furniture
-- id: 31
-  name: Misc.
-- id: 32
-  name: Medical/Fitness
-- id: 33
-  name: Music
-- id: 35
-  name: Personal Care
-- id: 39
-  name: Privacy & OINST
-- id: 42
-  name: Real Estate
-- id: 43
-  name: SEO & Marketing
-- id: 44
-  name: Security/OPSEC
-- id: 45
-  name: Services
-- id: 46
-  name: Smoking & Vape
-- id: 47
-  name: Software & Hardware
-- id: 50
-  name: Travel & Adventure
-- id: 51
-  name: Web Design
-- id: 52
-  name: Investment
-- id: 56
-  name: Content Creator
+  name: Home & garden
+  category: shopping
+  legacy_ids: [24]
+  aliases: [gardening, home decor, furniture]
+- id: 10
+  name: Gifts & collectibles
+  category: shopping
+- id: 5
+  name: Auto & marine
+  category: shopping
+  aliases: [auto parts]
+- id: 58
+  name: General shopping
+  general: true
+  category: shopping
+  legacy_ids: [46]
+
+- id: 59
+  name: Home & trades
+  category: services
+  aliases: [home improvement]
 - id: 57
-  name: Consulting & Professional
+  name: Consulting
+  category: services
+  aliases: [professional services]
+- id: 50
+  name: Travel & stays
+  category: services
+  aliases: [adventure, accommodation]
+- id: 60
+  name: Web & IT services
+  category: services
+  aliases: [information technology]
+- id: 61
+  name: Design & production
+  category: services
+  aliases: [graphic design]
+- id: 43
+  name: Marketing
+  category: services
+  aliases: [SEO]
+- id: 42
+  name: Property & rentals
+  category: services
+  aliases: [real estate]
+- id: 66
+  name: General services & travel
+  category: services
+  general: true
+
+- id: 39
+  name: Privacy & security
+  category: tech
+  legacy_ids: [44]
+  aliases: [OPSEC, cybersecurity]
+- id: 51
+  name: Web & hosting
+  category: tech
+  aliases: [web design, web development]
+- id: 47
+  name: Software & hardware
+  category: tech
+- id: 12
+  name: Crypto tools & advice
+  category: tech
+  legacy_ids: [52]
+  aliases: [cryptocurrency]
+- id: 67
+  name: General tech & privacy
+  category: tech
+  general: true
+
+- id: 27
+  name: Wellness
+  category: health
+- id: 35
+  name: Personal care
+  category: health
+- id: 62
+  name: Fitness
+  category: health
+- id: 63
+  name: Medical services
+  category: health
+- id: 68
+  name: General health & wellness
+  category: health
+  general: true
+
+- id: 4
+  name: Art & design
+  category: arts
+  legacy_ids: [1, 26]
+  aliases: [artwork, graphic design]
+- id: 33
+  name: Music & performance
+  category: arts
+- id: 8
+  name: Books & publishing
+  category: arts
+- id: 56
+  name: Podcasts & creators
+  category: arts
+  legacy_ids: [7]
+  aliases: [blogs, content creator]
+- id: 69
+  name: General arts & media
+  category: arts
+  general: true
+
+- id: 16
+  name: Classes & lessons
+  category: learning
+  aliases: [education, courses]
+- id: 64
+  name: Coaching
+  category: learning
+- id: 3
+  name: Donations & causes
+  category: learning
+  aliases: [activism]
+- id: 65
+  name: Groups & communities
+  category: learning
+- id: 70
+  name: General learning & community
+  category: learning
+  general: true

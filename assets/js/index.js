@@ -1,118 +1,235 @@
-// Lazy load merchant images to save bandwidth and speed up page load
-// listings first laod a default image, then load the real image only when scrolled into viewport
-document.addEventListener("DOMContentLoaded", function() {
-  var lazyImages = [].slice.call(document.querySelectorAll("img.lazy"));
+(() => {
+  'use strict';
 
-  if ("IntersectionObserver" in window) {
-    let lazyImageObserver = new IntersectionObserver(function(entries, observer) {
-      entries.forEach(function(entry) {
-        if (entry.isIntersecting) {
-          let lazyImage = entry.target;
-          lazyImage.src = lazyImage.dataset.src;
-          lazyImage.classList.remove("lazy");
-          lazyImageObserver.unobserve(lazyImage);
-        }
-      });
-    });
-
-    lazyImages.forEach(function(lazyImage) {
-      lazyImageObserver.observe(lazyImage);
-    });
-  } else {
-    // Fallback for browsers that do not support IntersectionObserver
-    // Please note this is not ideal, but it's better than loading all images upfront
-    lazyImages.forEach(function(lazyImage) {
-      lazyImage.src = lazyImage.dataset.src;
-      lazyImage.classList.remove("lazy");
-    });
-  }
-});
-
-let currentTag = null;
-
-// highlight the selected tag
-function updateCurrent(tagId, tagName) {
-  // Remove 'selected' class from previous tag button, if any
-  if (currentTag) {
-    document.getElementById(currentTag).classList.remove('selected');
-  }
-
-  // Add 'selected' class to current tag button
-  document.getElementById(tagId).classList.add('selected');
-
-  // Update currentTag variable
-  currentTag = tagId;
-
-  let current_tag = document.getElementById('current_tag');
-  current_tag.innerText = tagName;
-}
-
-// show only merchants with the selected tag
-function filterByTag(tagId, tagName) {
-  var allMerchants = document.querySelectorAll('div[data-tags]');
-  allMerchants.forEach(function(merchantDiv) {
-      var tags = merchantDiv.getAttribute('data-tags').split(',');
-      if (tags.includes(tagId)) {
-          merchantDiv.style.display = 'inline-block';
-      } else {
-          merchantDiv.style.display = 'none';
-      }
+  const el = id => document.getElementById(id);
+  const directory = el('merchants-section');
+  const query = el('query');
+  const sort = el('sort');
+  const details = el('details');
+  const sectionTags = el('section-tags');
+  const options = [...sectionTags.querySelectorAll('[data-tag]')];
+  const categories = [...el('categories').querySelectorAll('[data-category]')];
+  const categoryNames = new Map(categories.map(b => [b.dataset.category, b.querySelector('span').textContent]));
+  const tags = new Map(options.map(b => [b.dataset.tag, b]));
+  const views = [...document.querySelectorAll('[data-view]')];
+  const compare = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compare;
+  const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, '');
+  const label = button => button.querySelector('span').textContent;
+  const sectionOf = id => tags.get(id).dataset.section;
+  const records = [...directory.querySelectorAll('.merchant')].map(card => {
+    const name = card.querySelector('h3 span').textContent;
+    const url = card.querySelector('.visit').href;
+    const ids = card.dataset.tags.split(',');
+    // A merchant can offer several things in a single section. Count it once.
+    const sections = new Set(ids.map(sectionOf));
+    const description = card.querySelector('.summary').textContent;
+    const keywords = ids.flatMap(id => [label(tags.get(id)), tags.get(id).dataset.aliases]);
+    const text = normalize([name, description, ...keywords, ...Array.from(sections, id => categoryNames.get(id)),
+      url, card.dataset.payment].join(' '));
+    return {card, name, url, ids, sections, description, text, title: normalize(name), topics: normalize(keywords.join(' '))};
   });
-  updateCurrent(tagId, tagName);
-}
 
-// show all merchant listings
-function showAll() {
-  var allMerchants = document.querySelectorAll('div[data-tags]');
-  allMerchants.forEach(function(merchantDiv) {
-      merchantDiv.style.display = 'inline-block';
-  });
-  document.getElementById(currentTag).classList.remove('selected');
-  document.getElementById('current_tag').innerText = "All";
-}
-
-// Define the end count number
-let endCount;
-// Initial count
-let count = 0;
-
-// Get the element
-let countElement;
-
-// The function to increment the count
-const incrementCount = () => {
-  count++;
-  countElement.innerText = count;
-
-  // If count has not reached the end count, continue incrementing
-  if (count < endCount) {
-    requestAnimationFrame(incrementCount);
+  // A previous link may contain several tags or a retired numeric ID.
+  const params = new URLSearchParams(location.search);
+  let category = categoryNames.has(params.get('category')) ? params.get('category') : '';
+  let selected = '';
+  for (const id of (params.get('tags') || '').split(',').filter(Boolean)) {
+    const target = tags.get(id) || [...options, ...categories].find(b => b.dataset.legacy?.split(',').includes(id));
+    if (!target) continue;
+    selected = target.dataset.tag || '';
+    category = target.dataset.section || target.dataset.category;
+    break;
   }
-};
+  let view = params.get('view') === 'list' ? 'list' : 'grid';
+  query.value = params.get('q') || '';
+  const defaultSort = () => query.value.trim() ? 'relevance' : 'asc';
+  sort.value = ['asc', 'desc'].includes(params.get('sort')) ? params.get('sort') : defaultSort();
 
-// Function to check if an element is in view
-const isScrolledIntoView = (el) => {
-  const rect = el.getBoundingClientRect();
-  const elemTop = rect.top;
-  const elemBottom = rect.bottom;
+  function saveFilters() {
+    const current = new URL(location.href);
+    const state = {
+      q: query.value.trim(), category: selected ? '' : category, tags: selected,
+      sort: sort.value === defaultSort() ? '' : sort.value, view: view === 'grid' ? '' : view
+    };
+    for (const [key, value] of Object.entries(state)) {
+      if (value) current.searchParams.set(key, value);
+      else current.searchParams.delete(key);
+    }
+    if (el(current.hash.slice(1))?.matches('.merchant[hidden]')) current.hash = '';
+    history.replaceState(null, '', current);
+  }
 
-  // Only completely visible elements return true
-  const isVisible = (elemTop >= 0) && (elemBottom <= window.innerHeight);
-  return isVisible;
-}
+  const populatedTags = new Set(records.flatMap(record => record.ids));
+  const merchantCount = el('merchant-count');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let displayedCount;
+  let countTarget;
+  let countFrame = 0;
 
-// Event listener for DOM content load event
-document.addEventListener('DOMContentLoaded', () => {
-  countElement = document.getElementById('merchantCount');
-  if (countElement) {
-    endCount = parseInt(countElement.textContent);
+  function updateMerchantCount(total) {
+    if (total === countTarget) return;
+    cancelAnimationFrame(countFrame);
+    const duration = countTarget === undefined ? 600 : 260;
+    countTarget = total;
 
-    // Event listener for scroll event
-    window.addEventListener('scroll', () => {
-      // If the element is in view and count has not yet started, start the count
-      if (isScrolledIntoView(countElement) && count === 0) {
-        incrementCount();
+    // A new filter can interrupt the animation. Continue from the number on screen.
+    const from = displayedCount ?? 0;
+    const start = performance.now();
+    function tick() {
+      const t = reducedMotion.matches ? 1 : Math.min(1, (performance.now() - start) / duration);
+      const next = Math.round(from + (total - from) * t * (2 - t));
+      if (next !== displayedCount) {
+        displayedCount = next;
+        merchantCount.textContent = '(' + next + ')';
       }
-    });
+      if (next !== total) countFrame = requestAnimationFrame(tick);
+    }
+    tick();
   }
-});
+
+  function relevance(record, term) {
+    if (record.title === term) return 4;
+    if (record.title.startsWith(term)) return 3;
+    if (record.title.includes(term)) return 2;
+    if (record.topics.includes(term)) return 1;
+    return 0;
+  }
+
+  function render() {
+    const search = query.value.trim();
+    const term = normalize(search);
+    const words = term.split(/\s+/);
+    const counts = new Map();
+    const add = key => counts.set(key, (counts.get(key) || 0) + 1);
+    let total = 0;
+    for (const record of records) {
+      const found = words.every(word => record.text.includes(word));
+      if (found) {
+        record.sections.forEach(add);
+        record.ids.forEach(add);
+      }
+      record.card.hidden = !found || (selected ? !record.ids.includes(selected) : category && !record.sections.has(category));
+      if (!record.card.hidden) total++;
+      record.rank = term && found ? relevance(record, term) : 0;
+    }
+    updateMerchantCount(total);
+    el('result-status').textContent = total + (total === 1 ? ' result' : ' results');
+    el('empty').hidden = total !== 0;
+    for (const button of categories) {
+      button.setAttribute('aria-pressed', button.dataset.category === category);
+      button.querySelector('small').textContent = counts.get(button.dataset.category) || 0;
+    }
+    sectionTags.hidden = !category;
+    el('section-all').setAttribute('aria-pressed', !selected);
+    for (const [id, button] of tags) {
+      button.hidden = button.dataset.section !== category || !populatedTags.has(id);
+      button.setAttribute('aria-pressed', id === selected);
+      button.querySelector('small').textContent = counts.get(id) || 0;
+    }
+    directory.querySelectorAll('.tag').forEach(b => b.setAttribute('aria-pressed', b.dataset.tag === selected));
+    el('selection').hidden = !search;
+    el('clear-search').hidden = !search;
+    el('clear-search').textContent = '“' + search + '”  ×';
+    el('clear-search').setAttribute('aria-label', 'Clear search ' + search);
+    sort.querySelector('[value=relevance]').hidden = !search;
+    const ordered = [...records].sort((a, b) => {
+      if (sort.value === 'relevance' && a.rank !== b.rank) return b.rank - a.rank;
+      return (sort.value === 'desc' ? -1 : 1) * compare(a.name, b.name);
+    });
+    if (ordered.some((r, i) => r.card !== directory.children[i])) {
+      directory.replaceChildren(...ordered.map(r => r.card));
+    }
+    saveFilters();
+  }
+
+  function layout() {
+    directory.classList.toggle('list', view === 'list');
+    views.forEach(button => button.setAttribute('aria-pressed', button.dataset.view === view));
+    saveFilters();
+  }
+
+  const edit = el('detail-edit').href;
+  const report = el('report').href;
+  function showDetails(record) {
+    const {card, name, url, description} = record;
+    el('detail-image').src = card.querySelector('img').src;
+    el('detail-name').textContent = name;
+    el('detail-url').textContent = new URL(url).hostname;
+    el('detail-description').textContent = description;
+    el('detail-payment').textContent = card.dataset.payment;
+    el('detail-payment').hidden = !card.dataset.payment;
+    el('detail-checked').textContent = card.dataset.confirmed
+      ? 'ARRR acceptance last confirmed on ' + card.dataset.confirmed
+      : 'Check with this merchant before ordering. ARRR acceptance has no recorded confirmation date.';
+    el('detail-visit').href = url;
+    el('detail-edit').href = edit + '?id=' + card.id;
+    el('report').href = report + '?' + new URLSearchParams({title: 'Listing issue — ' + name, body: 'Merchant ' + card.id + ' (' + url + ')\n\n'});
+    el('share-url').value = location.origin + location.pathname + '#' + card.id;
+    el('share-url').hidden = true;
+    el('copy-link').textContent = 'Copy listing link';
+    details.showModal();
+  }
+
+  el('copy-link').addEventListener('click', async () => {
+    const link = el('share-url');
+    try {
+      await navigator.clipboard.writeText(link.value);
+      el('copy-link').textContent = 'Link copied';
+    } catch {
+      link.hidden = false;
+      link.select();
+    }
+  });
+  details.addEventListener('click', event => {
+    if (event.target !== details) return;
+    const box = details.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) details.close();
+  });
+  document.querySelector('.directory').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.view) {
+      view = button.dataset.view;
+      layout();
+      return;
+    }
+    if (button.classList.contains('more')) {
+      showDetails(records.find(item => item.card === button.closest('.merchant')));
+      return;
+    }
+    if (button.id === 'clear-search' || button.classList.contains('reset')) {
+      query.value = '';
+      if (sort.value === 'relevance') sort.value = 'asc';
+      if (button.classList.contains('reset')) category = selected = '';
+    } else if (button.id === 'section-all') {
+      selected = '';
+    } else if (button.dataset.tag) {
+      selected = button.dataset.tag;
+      category = sectionOf(selected);
+    } else if (button.dataset.category) {
+      selected = '';
+      category = button.dataset.category === category ? '' : button.dataset.category;
+    }
+    render();
+    if (button.id === 'clear-search' || button.classList.contains('reset')) {
+      query.focus({preventScroll: true});
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === '/' && !event.altKey && !event.ctrlKey && !event.metaKey &&
+        !details.open && document.activeElement !== query) {
+      event.preventDefault();
+      query.focus();
+    }
+  });
+  query.addEventListener('input', () => {
+    sort.value = defaultSort();
+    render();
+  });
+  sort.addEventListener('change', render);
+  directory.querySelectorAll('.tag').forEach(button => { button.disabled = false; });
+  document.documentElement.classList.add('enhanced');
+  render();
+  layout();
+})();

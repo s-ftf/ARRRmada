@@ -1,83 +1,72 @@
 ---
 layout: page
-css-list:
-  - "assets/css/buttons.css"
-javascript-list:
-  - "assets/js/buttons.js"
+title: ARRR payment buttons
+description: Create a payment or donation button with your own Pirate Chain address, QR code and wallet link.
+style: buttons
 ---
-<!-- hero section -->
-<section class="hero-section donation-hero"
-  style="background-image: url('{{ site.baseurl }}/assets/img/site/donation_bg.png');">
-  <div class="content">      
-    <img class="logo" src="{{ site.baseurl }}/button/pirateacceptedhere.png"  style="max-width: 250px;margin-bottom: 20px;" />
-    <div>
-      <h1>Donation Buttons</h1>
-      <strong>Add a donation button to your website</strong>
-      <p>
-        Accept anonymous contributions and provide 
-        your visitors the opportunity to donate privately!
-      </p>
-      <a class="btn" href="{{ site.baseurl }}/" title="View Pirate Chain merchants">◄ HOME</a>
-    </div>
-  </div>
-</section>
-
-<!-- Button Description Section -->
-<section class="button-description">
-  <div class="content">
-    <div class="description">
-      <h2>Clickable HTML Donation Buttons</h2>
-      <p>
-        Click this demo button to reveal a donation address and scanable QR code. 
-      </p>
-      <p>Use the form below to create a button like this for your website. Accept donations directly to your wallet with no middleman. 
-        Direct peer-to-peer transactions are the essence of sound money, and embodies Pirate Chain's mission.
-      </p>
-    </div>
-    <div class="donation-container">
-      <a class="donation-link" 
-        title="click to donate ARRR"
-        href="pirate:zs1ll5jyts873mutlz4el6fr5q3jmqn3puj4p9pxwc9583w90ea57mur6hp54puqe9ennjfyypwuuy">
-        <img class="donation-image" 
-          alt="ARRR donation button"
-          src="{{ site.baseurl }}/button/donate-hearrrt.png"
-          width="240px" height="auto"/>
-      </a>
-      <div class="qrcode-popup"></div>
-      <p class="clickme">CLICK ME!</p>
-  </div>
-      <script defer src="{{ site.baseurl }}/button/donate_arrr.js"></script>
-  </div>
-  <img class="divider" src="{{ site.baseurl }}/assets/img/site/triangle-bottom.svg" />
-</section>
-
-<!-- Button Builder Section -->
-<section class="button-builder">
-  <div class="content">
-    <h3>STEP 1: Select a button image</h3>
-    <div id="imageContainer">
-      {% for button in site.data.buttons %}
-        <div class="img-wrapper" onclick="selectButton(this, '{{ button }}');">
-          <img src="{{ site.baseurl }}/button/{{ button }}" />
+<script defer src="{{ '/button/donate_arrr.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/buttons.js' | relative_url }}"></script>
+<section class="wrap badges">
+  <h1>ARRR payment buttons</h1>
+  <p class="intro">Let visitors scan a QR code, copy your address or open their wallet. Create a button here and paste it into your site.</p>
+  <div class="builder">
+    <fieldset class="designs">
+      <legend>Choose a design</legend>
+      {% for group in (1..2) %}
+        <h2>{% if group == 1 %}Payments{% else %}Donations{% endif %}</h2>
+        <div class="badge-grid">
+          {% for badge in site.data.buttons %}
+            {% if badge contains 'donate-' %}
+              {% if group == 1 %}{% continue %}{% endif %}
+            {% elsif group == 2 %}
+              {% continue %}
+            {% endif %}
+            {% assign path = '/button/' | append: badge | relative_url %}
+            <label class="choice">
+              <input type="radio" name="design" value="{{ badge | escape }}" {% if forloop.first %}checked{% endif %}
+                     aria-label="{% if group == 1 %}Payment{% else %}Donation{% endif %} design {{ forloop.index }} ({{ badge | escape }})">
+              <img src="{{ path | escape }}" alt="">
+            </label>
+          {% endfor %}
         </div>
       {% endfor %}
-    </div>
-    <h3>STEP 2: Enter your Pirate Chain address</h3>
-    <label for="address">Donation Address (zs1...):</label>
-    <input type="text" id="address" name="address">
-    <input type="hidden" id="baseUrl" value="{{ site.baseurl }}">
-
-    <h3>STEP 3: Generate the button!</h3>
-    <button class="btn" style="text-align:center;" onclick="validate()">Generate</button>
-    <span id="message"></span>
-    <h3 id="step4header">STEP 4: Copy this code into your website</h3>
-    <div id="step4">      
-      <pre id="codeBlock"></pre>
-    </div>
+      <noscript>
+        <p>Enable JavaScript to create a button, or download a PNG below.</p>
+        {% for badge in site.data.buttons %}
+          <a href="{{ '/button/' | append: badge | relative_url }}" download>{{ badge | escape }}</a>
+        {% endfor %}
+      </noscript>
+    </fieldset>
+    <section class="setup" aria-label="Configure your button">
+      <label for="address">Your ARRR receiving address</label>
+      <p id="address-help">Paste your public address from your Pirate Chain wallet. Never enter a private key or recovery phrase.</p>
+      <textarea id="address" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"
+                aria-describedby="address-help validation" placeholder="pirate1… or zs1…"></textarea>
+      <p id="validation" role="status"></p>
+      <div class="preview">
+        <div class="preview-bar">
+          <h2>Preview</h2>
+          <a id="png" download>Download PNG ↓</a>
+        </div>
+        <div id="sample"></div>
+        <p id="hint"></p>
+      </div>
+      <label class="popup-option"><input type="checkbox" id="popup" checked> Show a pop-up with a copy button</label>
+      <p id="mode-help">If your site blocks scripts, the address and QR code open below the button.</p>
+      <div class="actions">
+        <button type="button" class="button" id="copy" disabled>Copy HTML</button>
+        <button type="button" class="button secondary" id="save" disabled>Download HTML</button>
+      </div>
+      <p id="message" role="status"></p>
+      <details id="source" hidden>
+        <summary>View embed code</summary>
+        <textarea id="html" aria-label="Button HTML" rows="5" readonly spellcheck="false" wrap="off"></textarea>
+      </details>
+    </section>
   </div>
+  <section class="usage">
+    <h2>Before you publish</h2>
+    <p>Paste the HTML into a custom HTML block. Scan the QR code on the published page and compare the full address with your wallet. Anyone who visits that page can see the address.</p>
+    <p>The button includes both images and works independently of ARRRmada. It shows where to send ARRR. You still confirm payments in your wallet. For order tracking, see <a href="{{ '/payment_gateways.html' | relative_url }}">payment gateway status</a>.</p>
+  </section>
 </section>
-
-<!-- Bottom Divider Art -->
-<div class="donation-divider">
-  <img class="logo" src="{{ site.baseurl }}/assets/img/site/divider-seafloor.svg" />
-</div>

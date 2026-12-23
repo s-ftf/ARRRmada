@@ -1,0 +1,22 @@
+# The six sections appear in this order on the directory and merchant form.
+- id: shopping
+  name: Shopping
+  hint: Clothing, food, home goods
+  legacy_ids: [31]
+- id: services
+  name: Services & Travel
+  hint: Trades, consulting, stays
+  legacy_ids: [45]
+- id: tech
+  name: Tech & Privacy
+  hint: Hosting, software, crypto
+- id: health
+  name: Health & Wellness
+  hint: Fitness, salons, care
+  legacy_ids: [32]
+- id: arts
+  name: Arts & Media
+  hint: Music, books, design
+- id: learning
+  name: Learning & Community
+  hint: Courses, coaching, causes

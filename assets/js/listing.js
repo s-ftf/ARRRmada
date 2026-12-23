@@ -1,0 +1,286 @@
+(() => {
+  'use strict';
+
+  const {directory, images, repo, endpoint, sitekey} = document.querySelector('.listing').dataset;
+  const el = id => document.getElementById(id);
+  const previewOnly = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+    && new URL(endpoint, location.href).hostname.endsWith('.workers.dev');
+  const form = el('listing-form');
+  const fields = ['name', 'url', 'description', 'payment'];
+  const placements = el('placements');
+  const rowTemplate = el('placement').content.firstElementChild;
+  const tags = [...el('tag-list').content.querySelectorAll('option')];
+  const tagById = new Map(tags.map(tag => [Number(tag.value), tag]));
+  // The first subsection is primary. Its parent comes from the shared tag data.
+  const selected = () => [...placements.querySelectorAll('.subsection-select')]
+    .map(input => tagById.get(Number(input.value))).filter(Boolean);
+  const file = el('listing-image');
+  const preview = el('sample-image');
+  const submit = el('submit-listing');
+  const status = el('submit-status');
+  const clean = text => text.trim().replace(/[\r\n]+/g, ' ');
+  const value = field => clean(el('listing-' + field).value);
+  const imageHelp = el('image-status').textContent;
+  let merchants = [];
+  let current;
+  let imageURL;
+  let imageBlob;
+  let imageVersion = 0;
+  let widget;
+  let sending = false;
+
+  function website(url) {
+    try {
+      const parsed = new URL(url);
+      if (['http:', 'https:'].includes(parsed.protocol) && !parsed.username && !parsed.password) return parsed;
+    } catch { /* Show the validation message when the form is submitted. */ }
+  }
+
+  function invalid(message) {
+    el('listing-error').textContent = message;
+    el('listing-error').hidden = false;
+  }
+
+  function render() {
+    const chosen = selected();
+    const url = website(value('url'));
+    el('sample-name').textContent = value('name') || 'Your business';
+    el('sample-description').textContent = value('description') || 'Your description will appear here.';
+    el('sample-payment').textContent = value('payment');
+    el('sample-url').textContent = url ? url.hostname + ' ↗' : '';
+    if (url) el('sample-url').href = url.href;
+    else el('sample-url').removeAttribute('href');
+    el('description-count').textContent = el('listing-description').value.length + ' / 160';
+    el('tag-count').textContent = chosen.length + ' / 6';
+    const used = new Set(chosen.map(tag => tag.value));
+    for (const option of placements.querySelectorAll('.subsection-select option')) {
+      option.disabled = !option.selected && used.has(option.value);
+    }
+    el('add-placement').hidden = chosen.length < placements.childElementCount || chosen.length >= 6;
+    el('sample-tags').replaceChildren(...chosen.map(tag => {
+      const label = document.createElement('span');
+      label.textContent = tag.textContent;
+      return label;
+    }));
+  }
+
+  function setImage(blob) {
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageBlob = blob;
+    imageURL = blob ? URL.createObjectURL(blob) : null;
+    el('keep-image').hidden = !current || !blob;
+    const src = imageURL || (current && images + encodeURIComponent(current.image));
+    if (src) preview.src = src;
+    else preview.removeAttribute('src');
+    preview.hidden = !src;
+    el('image-placeholder').toggleAttribute('hidden', !!src);
+    el('image-status').textContent = blob ? 'WebP ready · ' + Math.ceil(blob.size / 1024) + ' KB'
+      : current ? 'Keeping the current image. Choose a file to replace it.' : imageHelp;
+  }
+
+  async function resize(input) {
+    if (input.size > 10_000_000 || !['image/jpeg', 'image/png', 'image/webp'].includes(input.type)) {
+      throw new Error('Choose a JPEG, PNG or WebP image up to 10 MB.');
+    }
+    const bitmap = await createImageBitmap(input);
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.9));
+    if (blob?.type !== 'image/webp') throw new Error('This browser cannot create WebP images. Please try another browser.');
+    if (blob.size > 512 * 1024) throw new Error('The resized image exceeds 512 KB. Choose a smaller image.');
+    return blob;
+  }
+
+  file.addEventListener('change', async () => {
+    const version = ++imageVersion;
+    const input = file.files[0];
+    setImage(null);
+    submit.disabled = previewOnly || !!input;
+    if (!input) return;
+    el('image-status').textContent = 'Preparing image…';
+    try {
+      const result = await resize(input);
+      if (version === imageVersion) setImage(result);
+    } catch (error) {
+      if (version !== imageVersion) return;
+      file.value = '';
+      el('image-status').textContent = (error.name === 'Error' ? error.message : 'Choose a readable image.')
+        + (current ? ' The existing image is still selected.' : '');
+    } finally {
+      if (version === imageVersion) submit.disabled = previewOnly;
+    }
+  });
+
+  el('keep-image').addEventListener('click', () => {
+    file.value = '';
+    setImage(null);
+  });
+
+  function addPlacement(tag) {
+    const row = rowTemplate.cloneNode(true);
+    const section = row.querySelector('.section-select');
+    const subsection = row.querySelector('.subsection-select');
+    function populate() {
+      subsection.length = 1;
+      subsection.value = '';
+      subsection.disabled = !section.value;
+      for (const option of tags) {
+        if (option.dataset.section !== section.value) continue;
+        subsection.add(new Option(option.hasAttribute('data-general') ? 'General' : option.textContent, option.value));
+      }
+    }
+    if (placements.childElementCount) {
+      row.querySelector('label span').textContent = 'Additional section';
+      const remove = row.querySelector('button');
+      remove.hidden = false;
+      remove.addEventListener('click', () => {
+        row.remove();
+        render();
+        el('add-placement').focus();
+      });
+    } else {
+      section.id = 'primary-section';
+      subsection.id = 'primary-subsection';
+    }
+    if (tag) {
+      section.value = tag.dataset.section;
+      populate();
+      subsection.value = tag.value;
+    }
+    section.addEventListener('change', populate);
+    placements.append(row);
+    return section;
+  }
+
+  el('add-placement').addEventListener('click', () => {
+    if (placements.childElementCount >= 6) return;
+    addPlacement().focus();
+    render();
+  });
+  placements.addEventListener('change', render);
+
+  form.addEventListener('input', event => {
+    if (!placements.contains(event.target)) render();
+    el('listing-error').hidden = true;
+  });
+
+  function loadVerification() {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onerror = () => invalid('Verification could not load. Allow challenges.cloudflare.com and refresh the page.');
+    script.onload = () => {
+      widget = window.turnstile.render('#verification', {
+        sitekey, action: 'listing', theme: 'dark',
+        size: el('verification').clientWidth < 300 ? 'compact' : 'flexible',
+        'error-callback': () => invalid('Verification failed. Check your connection and try again.')
+      });
+    };
+    document.head.append(script);
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending || submit.disabled) return;
+    for (const field of fields) {
+      const input = el('listing-' + field);
+      if (!value(field) || value(field).length > input.maxLength) {
+        invalid('Complete this field in ' + input.maxLength + ' characters or fewer.');
+        input.focus();
+        return;
+      }
+    }
+    const url = website(value('url'));
+    if (!url) return invalid('Enter a full HTTP or HTTPS website address without credentials.');
+    if (url.href.length > el('listing-url').maxLength) return invalid('The encoded website address must fit in 500 characters.');
+    const duplicate = merchants.find(item => item.id !== current?.id && website(item.url)?.href === url.href);
+    if (duplicate) return invalid('This address is already listed for ' + duplicate.name + '. Use that listing to suggest an update.');
+    if (!imageBlob && !current) return invalid('Choose a merchant image to continue.');
+    const choices = selected().map(tag => Number(tag.value));
+    if (!choices.length || choices.length > 6 || choices.length !== placements.childElementCount ||
+        new Set(choices).size !== choices.length) return invalid('Choose one to six distinct subsections.');
+    const token = widget && window.turnstile.getResponse(widget);
+    if (!token) return invalid('Complete the verification before submitting. If it does not appear, allow challenges.cloudflare.com and refresh.');
+
+    const data = new FormData();
+    data.set('listing', JSON.stringify({
+      name: value('name'), url: url.href, description: value('description'),
+      payment: value('payment'), tags: choices, original: current || undefined
+    }));
+    if (imageBlob) data.set('image', imageBlob, 'merchant.webp');
+    data.set('cf-turnstile-response', token);
+    el('listing-error').hidden = true;
+    sending = true;
+    form.setAttribute('aria-busy', 'true');
+    form.inert = true;
+    submit.disabled = true;
+    status.textContent = 'Opening your pull request…';
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST', body: data, credentials: 'omit', redirect: 'error',
+        referrerPolicy: 'strict-origin', signal: AbortSignal.timeout(60000)
+      });
+      const result = await response.json();
+      if (!response.ok) return invalid(result.error || 'Submission failed. Please try again.');
+      if (!Number.isSafeInteger(result.number) || result.number < 1) throw new Error();
+      el('pull-request').href = repo + '/pull/' + result.number;
+      el('pull-request').textContent = 'View pull request #' + result.number + ' ↗';
+      el('listing-editor').hidden = true;
+      el('listing-output').hidden = false;
+      el('output-heading').focus();
+    } catch {
+      invalid('Could not confirm the submission. Your details are still here. Check your connection and try again.');
+    } finally {
+      sending = false;
+      form.removeAttribute('aria-busy');
+      form.inert = false;
+      submit.disabled = false;
+      status.textContent = '';
+      if (el('listing-output').hidden) window.turnstile.reset(widget);
+    }
+  });
+
+  async function start() {
+    try {
+      const editId = new URLSearchParams(location.search).get('id');
+      const response = await fetch(directory);
+      if (!response.ok) throw new Error();
+      merchants = await response.json();
+      current = merchants.find(item => item.id === editId);
+      if (editId !== null && !current) {
+        el('load-error').textContent = 'Merchant ID not found. Open the current listing in the directory to suggest changes.';
+      } else if (!endpoint || !sitekey) {
+        el('load-error').textContent = 'Submissions are not configured on this site yet.';
+      } else {
+        if (current) {
+          el('listing-heading').textContent = 'Suggest an edit';
+          el('listing-intro').textContent = 'Update the details for ' + current.name + '.';
+          submit.textContent = 'Submit changes';
+          file.required = false;
+          el('image-rule').textContent = 'Optional replacement';
+          fields.forEach(field => { el('listing-' + field).value = clean(current[field] || ''); });
+          current.tags.forEach(id => addPlacement(tagById.get(id)));
+        } else {
+          addPlacement();
+        }
+        setImage(null);
+        render();
+        el('listing-editor').hidden = false;
+        if (previewOnly) {
+          submit.disabled = true;
+          status.textContent = 'Local preview only. Submit from the published site.';
+        } else {
+          loadVerification();
+        }
+        return;
+      }
+    } catch {
+      el('load-error').textContent = 'Unable to load the directory. Refresh this page to try again.';
+    }
+    el('load-error').hidden = false;
+  }
+  start();
+})();

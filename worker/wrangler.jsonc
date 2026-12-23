@@ -1,0 +1,20 @@
+{
+  "name": "arrrmada-submit",
+  "main": "index.mjs",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "SITE_URL": "https://s-ftf.github.io/ARRRmada",
+    "REPOSITORY": "s-ftf/ARRRmada",
+    "BASE_BRANCH": "main"
+  },
+  "ratelimits": [
+    {
+      "name": "SUBMISSIONS",
+      "namespace_id": "77101",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ]
+}

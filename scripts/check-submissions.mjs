@@ -1,0 +1,194 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/index.mjs';
+
+const site = 'https://demo.example/site';
+const origin = new URL(site).origin;
+const env = {
+  SITE_URL: site, REPOSITORY: 'org/project', BASE_BRANCH: 'main',
+  TURNSTILE_SECRET: 'verification-secret', GITHUB_TOKEN: 'repository-secret',
+  SUBMISSIONS: {limit: async () => ({success: true})}
+};
+const webp = Buffer.from('UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAgA0JaQAA3AA/vuUAAA=', 'base64');
+const listing = {
+  name: 'My Café', url: 'https://cafe.example', payment: 'Request an invoice.',
+  description: 'Coffee and tea', tags: [20, 9]
+};
+const original = {
+  ...listing, url: 'https://old.example/', id: 'X9bZ3t10', image: 'old.webp',
+  confirmed_on: '2026-01-01', legacy_tags: [31]
+};
+
+function form(record = listing, image = webp) {
+  const data = new FormData();
+  data.set('listing', JSON.stringify(record));
+  data.set('cf-turnstile-response', 'challenge');
+  if (image) data.set('image', new Blob([image], {type: 'image/webp'}), '../../other.webp');
+  return data;
+}
+
+function submit(body, overrides = {}, config = env) {
+  return worker.fetch(new Request('https://worker.example/api/submit', {
+    method: 'POST', headers: {origin}, body, ...overrides
+  }), config);
+}
+
+function services(t, {verify = {}, pulls = [], githubFailure, refExists} = {}) {
+  const writes = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      assert.equal(init.body.get('response'), 'challenge');
+      assert.equal(init.body.get('secret'), env.TURNSTILE_SECRET);
+      return Response.json({success: true, hostname: 'demo.example', action: 'listing', ...verify});
+    }
+    if (url === site + '/tags.json') return Response.json([{id: 9}, {id: 20}]);
+    if (url === site + '/merchants.json') return Response.json([original]);
+    assert.ok(url.startsWith('https://api.github.com/repos/org/project/'));
+    assert.equal(init.headers.Authorization, 'Bearer ' + env.GITHUB_TOKEN);
+    const path = new URL(url).pathname.slice('/repos/org/project'.length);
+    if (init.method === 'POST') {
+      const body = JSON.parse(init.body);
+      writes.push({path, body});
+      if (githubFailure === path) return new Response('private upstream detail', {status: 403});
+      if (path === '/git/refs' && refExists) return new Response(null, {status: 422});
+      if (path === '/pulls') return Response.json({number: 42});
+      return Response.json({sha: path + '-sha'});
+    }
+    if (path === '/pulls') return Response.json(pulls);
+    if (path === '/commits/main') return Response.json({sha: 'parent', commit: {tree: {sha: 'base'}}});
+    if (path === '/git/trees/base') return Response.json({tree: [
+      {path: '_data/merchants/' + original.id + '.json', sha: 'merchant'},
+      {path: 'assets/img/merchants/' + original.image}
+    ]});
+    if (path === '/git/blobs/merchant') return Response.json({content: Buffer.from(JSON.stringify(original)).toString('base64')});
+    if (path.startsWith('/git/ref/heads/listing/')) return Response.json({object: {sha: 'last'}});
+    if (path === '/git/commits/last') return Response.json({parents: [{sha: 'parent'}], tree: {sha: '/git/trees-sha'}});
+    throw new Error('Unexpected request');
+  });
+  return writes;
+}
+
+test('only the site origin can preflight or submit and unconfigured Workers fail closed', async t => {
+  const network = t.mock.method(globalThis, 'fetch', assert.fail);
+  const options = await submit(null, {method: 'OPTIONS'});
+  assert.equal(options.status, 204);
+  assert.equal(options.headers.get('Access-Control-Allow-Origin'), origin);
+  const denied = await submit(form(), {headers: {origin: origin + '.other.example'}});
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null);
+  assert.equal((await submit(null, {method: 'GET'})).status, 405);
+  assert.equal((await submit(form(), {}, {...env, GITHUB_TOKEN: ''})).status, 503);
+  assert.equal((await submit(form(), {}, {...env, TURNSTILE_SECRET: ''})).status, 503);
+  assert.equal((await submit(form(), {}, {...env, SUBMISSIONS: {limit: async () => ({success: false})}})).status, 429);
+  assert.equal(network.mock.callCount(), 0);
+});
+
+test('malformed forms, forged fields and invalid images never reach external services', async t => {
+  const network = t.mock.method(globalThis, 'fetch', assert.fail);
+  const oversized = Buffer.from(webp);
+  oversized.writeUInt16LE(601, 26);
+  const duplicate = form();
+  duplicate.append('listing', '{}');
+  const missingToken = form();
+  missingToken.delete('cf-turnstile-response');
+  const bodies = [
+    duplicate, form(listing, null), form(listing, Buffer.from('invalid')),
+    form(listing, webp.subarray(0, 20)), form(listing, oversized),
+    ...[{url: 'file:///etc'}, {url: 'https://user:secret@cafe.example'}, {tags: [20, 20]},
+      {tags: []}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'}, {description: 'a'.repeat(161)},
+      {confirmed_on: '2026-01-01'}, {image: '../other.webp'}, {id: original.id}].map(fields => form({...listing, ...fields}))
+  ];
+  for (const body of bodies) assert.equal((await submit(body)).status, 400);
+  assert.equal((await submit(form(listing, Buffer.alloc(600000)))).status, 413);
+  assert.equal((await submit(missingToken)).status, 403);
+  assert.equal((await submit('not multipart')).status, 415);
+  assert.equal(network.mock.callCount(), 0);
+});
+
+for (const verify of [{success: false}, {hostname: 'another.example'}, {action: 'login'}]) {
+  test('Turnstile rejects ' + JSON.stringify(verify), async t => {
+    const writes = services(t, {verify});
+    assert.equal((await submit(form())).status, 403);
+    assert.equal(writes.length, 0);
+  });
+}
+
+test('unknown tags, duplicates, stale edits and unchanged records do not write to GitHub', async t => {
+  const writes = services(t);
+  assert.equal((await submit(form({...listing, tags: [999]}))).status, 400);
+  assert.equal((await submit(form({...listing, url: original.url}))).status, 409);
+  assert.equal((await submit(form({...listing, original: {...original, image: 'other.webp'}}, null))).status, 409);
+  assert.equal((await submit(form({...listing, url: original.url, original}, null))).status, 400);
+  assert.deepEqual(writes, []);
+});
+
+test('new merchant creates one commit, one new branch and one PR with controlled paths', async t => {
+  const writes = services(t);
+  const response = await submit(form());
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {number: 42});
+  assert.deepEqual(writes.map(w => w.path), ['/git/blobs', '/git/trees', '/git/commits', '/git/refs', '/pulls']);
+  const [blob, tree, commit, ref, pr] = writes.map(w => w.body);
+  assert.deepEqual(blob, {content: webp.toString('base64'), encoding: 'base64'});
+  assert.equal(tree.base_tree, 'base');
+  const record = JSON.parse(tree.tree[0].content);
+  assert.match(record.id, /^[a-z0-9]{8}$/);
+  assert.deepEqual(record, {...listing, url: listing.url + '/', id: record.id, image: record.id + '.webp'});
+  assert.deepEqual(tree.tree.map(item => item.path), ['_data/merchants/' + record.id + '.json', 'assets/img/merchants/' + record.image]);
+  assert.deepEqual(commit.parents, ['parent']);
+  assert.equal(commit.tree, '/git/trees-sha');
+  assert.match(ref.ref, /^refs\/heads\/listing\/[0-9a-f]{24}$/);
+  assert.equal(pr.head, ref.ref.slice('refs/heads/'.length));
+  assert.equal(pr.base, 'main');
+  assert.ok(pr.body.includes('(' + site + '/listing_review.html)'));
+});
+
+test('edits preserve identity, image and history, and remove obsolete confirmations', async t => {
+  const writes = services(t);
+  const result = await submit(form({...listing, original}, null));
+  assert.equal(result.status, 201);
+  const {tree} = writes[0].body;
+  assert.equal(tree.length, 1);
+  assert.deepEqual(JSON.parse(tree[0].content), {
+    ...listing, url: listing.url + '/', id: original.id, image: original.image, legacy_tags: [31]
+  });
+});
+
+test('image replacement uses the same ID and keeps an applicable confirmation', async t => {
+  const writes = services(t);
+  const result = await submit(form({...listing, url: original.url, original}));
+  assert.equal(result.status, 201);
+  const {tree} = writes[1].body;
+  assert.deepEqual(JSON.parse(tree[0].content), {...original, image: original.id + '.webp'});
+  assert.equal(tree[1].path, 'assets/img/merchants/' + original.id + '.webp');
+});
+
+test('a color profile from a browser canvas is removed without losing transparency', async t => {
+  const writes = services(t);
+  const original = Buffer.from('UklGRkAAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAIAAAAARFZQOCAYAAAAMAEAnQEqAQABAAIANCWkAANwAP76KIAA', 'base64');
+  const profile = Buffer.from([73, 67, 67, 80, 2, 0, 0, 0, 1, 2]);
+  const image = Buffer.concat([original.subarray(0, 30), profile, original.subarray(30)]);
+  image[20] |= 0x20;
+  image.writeUInt32LE(image.length - 8, 4);
+  assert.equal((await submit(form(listing, image))).status, 201);
+  assert.equal(writes[0].body.content, original.toString('base64'));
+});
+
+test('retry finds the existing PR without writing again', async t => {
+  const writes = services(t, {pulls: [{number: 57}]});
+  assert.deepEqual(await (await submit(form())).json(), {number: 57});
+  assert.deepEqual(writes, []);
+});
+
+test('retry can finish creating a PR after the branch was saved', async t => {
+  services(t, {refExists: true});
+  assert.equal((await submit(form())).status, 201);
+});
+
+test('upstream errors do not leak credentials or details', async t => {
+  t.mock.method(console, 'error', () => {});
+  services(t, {githubFailure: '/git/trees'});
+  const response = await submit(form());
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /private|secret/);
+});

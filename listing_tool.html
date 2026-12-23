@@ -1,104 +1,124 @@
 ---
 layout: page
-css-list:
-  - "assets/css/index.css"
-  - "assets/css/merchant.css"
-javascript-list:
-  - "assets/js/merchant.js"
+title: List a merchant
+style: listing
+script: listing
 ---
-<!-- hero section -->
-<section class="hero-section">
-  <div class="content">      
-    <img class="logo" src="{{ site.baseurl }}/button/button6.png" style="max-width: 300px;margin: 40px auto;"/>
+<section class="wrap listing"
+         data-directory="{{ '/merchants.json' | relative_url }}"
+         data-images="{{ '/assets/img/merchants/' | relative_url }}"
+         data-endpoint="{{ site.submission_url | escape }}"
+         data-sitekey="{{ site.turnstile_site_key | escape }}"
+         data-repo="{{ site.repo | default: 'https://github.com/s-ftf/ARRRmada' | escape }}">
+  <header class="listing-head">
     <div>
-      <h1>Merchant Listing Tool</h1>
-      <strong>Begin accepting ARRR today!</strong>
-      <p>
-        Use this form to create and submit a listing for your store on ARRRmada.com
-      </p>
-      <a class="btn" href="{{ site.baseurl }}/" title="View Pirate Chain merchants">◄ HOME</a>
+      <h1 id="listing-heading">List a merchant</h1>
+      <p id="listing-intro">Show people what you offer and how to pay with ARRR.</p>
     </div>
-  </div>
-</section>
+    <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}">Listing guide →</a>
+  </header>
 
-<!-- Merchant listing builder -->
-<section class="merchant-listingBuilder">
-  <div class="content">
-
-    <h2>Build Your Listing</h2>
-    <p style="max-width: 550px; margin: auto;">
-      Design your custom listing, then generate a code for submital to the ARRRmada.com directory.
-    </p>
-    <p>
-      <label for="merchantNameInput">Merchant Name <span id="nameCharCount">0/35</span></label>
-      <input type="text" id="merchantNameInput" maxlength="35" oninput="updateCharacterCount('merchantNameInput', 'nameCharCount')" />
-
-      <label for="merchantDescInput">Description  <span id="descCharCount">0/160</span></label>
-      <textarea id="merchantDescInput" maxlength="160" oninput="updateCharacterCount('merchantDescInput', 'descCharCount')"></textarea>
-
-      <label for="merchantURLInput" >Listing Link URL:</label>
-      <input type="text" id="merchantURLInput" />
-      <button id="merchantURLButton" onclick="updateMerchantURL()">Add Link URL</button>
-      <p id="urlMessage"></p>
-    </p>
-
-    <!-- Listing Preview -->
-    <label for="listing_preview">Listing Preview:</label>
-    <div class="merchant-box" id="listing_preview">
-      <div class="merchant-imgbox">
-        <img  class="merchant-img" src="{{ site.baseurl }}/assets/img/site/default_merchant.png" id="merchant_img" />
-      </div>
-      <h2 id="merchant_name"></h2>
-      <p class="merchant-description" id="merchant_description"></p>
-      <div class="tag-box" id="merchant_tags"></div>
-    </div>
-    <p>
-      <a href="" id="merchant_url" target="_blank" rel="noopener noreferrer"></a>
-    </p>
-
-    <label for="merchantImageInput" >Upload Listing Image:</label>
-    <input type="file" id="merchantImageInput" accept="image/*" onchange="updateMerchantImage()" />
-    <input type="hidden" id="merchant_image_filename" />
-    <p id="uploadMessage"></p>
-
-    <label for="tagSelectionCount">Select Tags <span id="tagSelectionCount">0/6</span></h3>  
-    <div id="tagsInput" class="grid-container">
-      {% assign sortedTags = site.data.tags | sort: 'name' %}
-      {% for tag in sortedTags %}
-        <div class="grid-item">
-          <input type="checkbox" id="tag-{{tag.id}}" data-id="{{tag.id}}" data-name="{{tag.name}}" onchange="updateTagSelection()" />
-          <label class="tag_name" for="tag-{{tag.id}}">{{tag.name}}</label>
+  <noscript>Enable JavaScript to submit a listing.</noscript>
+  <p id="load-error" class="listing-alert" role="alert" hidden></p>
+  <div class="listing-grid" id="listing-editor" hidden>
+    <div>
+      <form id="listing-form">
+        <div class="listing-pair">
+          <label>Merchant name
+            <input id="listing-name" type="text" maxlength="35" placeholder="Harbor Coffee" autocomplete="organization" required>
+          </label>
+          <label>Website
+            <input id="listing-url" type="url" maxlength="500" placeholder="https://harbor.example" autocomplete="url" required>
+          </label>
         </div>
-      {% endfor %}
+        <label><span class="listing-row">What do you offer? <small id="description-count">0 / 160</small></span>
+          <textarea id="listing-description" maxlength="160" rows="3" required placeholder="A short description of your products or services"></textarea>
+        </label>
+        <label>How do customers pay with ARRR?
+          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." required>
+        </label>
+
+        <div>
+          <label for="listing-image">Merchant image <small id="image-rule">Required</small></label>
+          <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-status" required>
+          <button type="button" id="keep-image" hidden>Keep current image</button>
+          <p class="listing-note" id="image-status" role="status">PNG, JPEG or WebP up to 10 MB. The image is resized on your device.</p>
+        </div>
+        <fieldset id="listing-tags" aria-describedby="tag-help">
+          <legend><span class="listing-row">Where should people find you? <small id="tag-count" role="status">0 / 6</small></span></legend>
+          <p class="listing-note" id="tag-help">Choose your primary section, then a subsection. Choose General if nothing else fits.</p>
+          <div id="placements"></div>
+          <button type="button" id="add-placement" hidden>+ Add another subsection</button>
+          <template id="placement">
+            <div class="placement">
+              <label><span>Primary section</span>
+                <select class="section-select" required>
+                  <option value="">Choose a section</option>
+                  {% for category in site.data.categories %}
+                    <option value="{{ category.id }}">{{ category.name | escape }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>Subsection
+                <select class="subsection-select" required disabled>
+                  <option value="">Choose a subsection</option>
+                </select>
+              </label>
+              <button type="button" class="remove-placement" hidden>Remove</button>
+            </div>
+          </template>
+          <template id="tag-list">
+            <select>
+              {% for tag in site.data.tags %}
+                <option value="{{ tag.id }}" data-section="{{ tag.category }}"{% if tag.general %} data-general{% endif %}>{{ tag.name | escape }}</option>
+              {% endfor %}
+            </select>
+          </template>
+        </fieldset>
+
+        <div class="submit-listing">
+          <p>Submitting opens a public pull request on GitHub. A maintainer will review it before publication. No account needed.</p>
+          <label class="listing-consent">
+            <input type="checkbox" required>
+            I have permission to share these details and the image publicly.
+          </label>
+          <div id="verification"></div>
+          <p id="listing-error" role="alert" class="listing-alert" hidden></p>
+          <div class="listing-actions">
+            <button class="button" type="submit" id="submit-listing">Submit listing</button>
+            <span class="listing-note" id="submit-status" role="status"></span>
+          </div>
+        </div>
+      </form>
     </div>
 
-    <p class="generate_desc">
-      Satisfied with your listing design?
-    </p>
-    <button class="btn generate_code" onclick="generateCode()">Generate Listing Code</button>
-    <div id="errorMessage"></div>
-    <div id="codeOutputContainer">
-      <div id="codeOutput">This is the text to be copied</div>
-      <button id="copyButton" title="copy code" onclick="copyToClipboard()">
-        &#x1F4CB;
-      </button>
-      <div id="copiedText" class="hidden">Code Copied!</div>
-    </div>
-    
-    <div id="submitListing">
-      <h2>SUBMIT YOUR LISTING</h2>
-      <p>
-        <b>SAVE YOUR CODE</b> - The code you've generated represents your unique listing. Be sure to save it before leaving this page.
-      </p>
-      <p>
-         Please copy the entire code, including the <b>"---BEGIN CODE---"</b> and <b>"---END CODE---"</b> parts.
-      </p>
-      <p>
-        To submit your listing for review in the ARRRmada directory, please initiate a GitHub form below where you will paste your code and upload the chosen image.
-      </p>
-      <p>
-        <a style="font-size: 20px;" href="{{ site.repo }}/issues/new?assignees=&labels=&projects=&template=merchant_listing_submission.yaml" target="_blank" rel="noopener noreferrer">SUBMIT LISTING</a>
-      </p>
-    </div>
+    <aside class="listing-preview" aria-label="Listing preview">
+      <div class="eyebrow">LISTING PREVIEW</div>
+      <div class="listing-sample">
+        <div class="sample-image">
+          <img alt="" id="sample-image" hidden>
+          <svg id="image-placeholder" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="5" y="8" width="38" height="32" rx="3"/><circle cx="16" cy="18" r="4"/>
+            <path d="m5 35 10-8 8 6 11-12 9 10"/>
+          </svg>
+        </div>
+        <div class="sample-body">
+          <h2 id="sample-name">Your business</h2>
+          <a id="sample-url" class="listing-link" target="_blank" rel="noopener noreferrer"></a>
+          <p id="sample-description">Your description will appear here.</p>
+          <p id="sample-payment"></p>
+          <div class="sample-tags" id="sample-tags"></div>
+        </div>
+      </div>
+    </aside>
   </div>
+
+  <section class="listing-output" id="listing-output" aria-labelledby="output-heading" hidden>
+    <h2 id="output-heading" tabindex="-1">Submitted for review</h2>
+    <p>Save the link below to follow your submission. Your changes will appear in the directory after a maintainer approves and merges them.</p>
+    <div class="listing-actions">
+      <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer">View pull request ↗</a>
+      <a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a>
+    </div>
+  </section>
 </section>

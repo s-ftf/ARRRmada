@@ -1,0 +1,122 @@
+import { Buffer } from 'node:buffer';
+import { SubmissionError } from './listing.mjs';
+
+const stale = () => new SubmissionError('The directory has changed. Reload the listing before submitting.', 409);
+
+function github(env) {
+  return async (path, body, allowed = []) => {
+    const response = await fetch('https://api.github.com/repos/' + env.REPOSITORY + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + env.GITHUB_TOKEN,
+        'Content-Type': 'application/json',
+        'User-Agent': 'ARRRmada-submissions',
+        'X-GitHub-Api-Version': '2026-03-10'
+      },
+      redirect: 'manual',
+      body: body && JSON.stringify(body)
+    });
+    if (allowed.includes(response.status)) return null;
+    if (!response.ok) {
+      console.error('GitHub request failed', path.split('?')[0], response.status, response.headers.get('x-github-request-id'));
+      throw new SubmissionError('GitHub could not open the proposal. Try again later.', 502);
+    }
+    return response.json();
+  };
+}
+
+function matches(current, original) {
+  const keys = Object.keys(current);
+  return keys.length === Object.keys(original).length &&
+    keys.every(key => JSON.stringify(current[key]) === JSON.stringify(original[key]));
+}
+
+export async function proposeListing(env, {record, original, image}) {
+  const api = github(env);
+  const base = env.BASE_BRANCH;
+  // A repeated POST after a lost response must find the same proposal.
+  const hash = await crypto.subtle.digest('SHA-256', Buffer.concat([
+    Buffer.from(JSON.stringify([record, original])), image || Buffer.alloc(0)
+  ]));
+  const key = Buffer.from(hash).toString('hex');
+  const id = original?.id || key.slice(0, 8);
+  const branch = 'listing/' + key.slice(0, 24);
+  const head = env.REPOSITORY.split('/')[0] + ':' + branch;
+  const openPull = async () => {
+    const pulls = await api('/pulls?state=open&head=' + encodeURIComponent(head) + '&base=' + encodeURIComponent(base));
+    return pulls[0]?.number;
+  };
+  const existing = await openPull();
+  if (existing) return existing;
+
+  // Pin all reads and writes to one commit, including the data the browser
+  // started editing. Do not trust client-supplied filenames or review fields.
+  const parent = await api('/commits/' + encodeURIComponent(base) + '?per_page=1');
+  const treeSha = parent.commit.tree.sha;
+  const files = await api('/git/trees/' + treeSha + '?recursive=1');
+  if (files.truncated) throw new Error('Incomplete repository tree');
+  const path = '_data/merchants/' + id + '.json';
+  const found = files.tree.find(file => file.path === path);
+  if (!!found !== !!original) throw stale();
+  let current;
+  if (found) {
+    const blob = await api('/git/blobs/' + found.sha);
+    current = JSON.parse(Buffer.from(blob.content, 'base64').toString());
+    if (current.id !== id || !matches(current, original)) throw stale();
+    if (!image && Object.keys(record).every(field => JSON.stringify(current[field]) === JSON.stringify(record[field]))) {
+      throw new SubmissionError('Change at least one field or choose a replacement image.');
+    }
+  }
+  const filename = image ? id + '.webp' : current.image;
+  const imagePath = 'assets/img/merchants/' + filename;
+  const imageExists = files.tree.some(file => file.path === imagePath);
+  if (imageExists ? current?.image !== filename : !image) throw stale();
+  const merchant = {id, ...record, image: filename};
+  if (current?.legacy_tags) merchant.legacy_tags = current.legacy_tags;
+  if (current?.confirmed_on && current.url === record.url && current.payment === record.payment) {
+    merchant.confirmed_on = current.confirmed_on;
+  }
+
+  const tree = [{path, type: 'blob', mode: '100644', content: JSON.stringify(merchant, null, 2) + '\n'}];
+  if (image) {
+    const blob = await api('/git/blobs', {encoding: 'base64', content: image.toString('base64')});
+    tree.push({path: imagePath, type: 'blob', mode: '100644', sha: blob.sha});
+  }
+  const updated = await api('/git/trees', {base_tree: treeSha, tree});
+  if (updated.sha === treeSha) throw new SubmissionError('There are no changes to submit.');
+  // Avoid public mentions or issue references from a user-supplied title.
+  const name = record.name.replace(/[^\p{L}\p{M}\p{N} &'-]/gu, ' ').trim();
+  const title = (current ? 'Update merchant ' : 'Add merchant ') + (name ? name + ' (' + id + ')' : id);
+  const commit = await api('/git/commits', {
+    message: title,
+    author: {name: 'ARRRmada submissions', email: 'submissions@arrrmada.invalid'},
+    tree: updated.sha,
+    parents: [parent.sha]
+  });
+  // Only create a new ref. Never force-push or delete a branch, even on retry.
+  const created = await api('/git/refs', {ref: 'refs/heads/' + branch, sha: commit.sha}, [422]);
+  if (!created) {
+    const retry = await openPull();
+    if (retry) return retry;
+    const ref = await api('/git/ref/heads/' + branch);
+    const prior = await api('/git/commits/' + ref.object.sha);
+    if (prior.tree.sha !== updated.sha || prior.parents.length !== 1 || prior.parents[0].sha !== parent.sha) {
+      throw stale();
+    }
+  }
+
+  const body = [
+    'Public submission from the merchant form. The submitter’s identity is unverified.',
+    '', 'Review before merging · [Maintainer guide and AI prompt](' + env.SITE_URL + '/listing_review.html)', '',
+    '- [ ] Verify the merchant and independently confirm any destination change.',
+    '- [ ] Check the website and how customers can pay with ARRR.',
+    '- [ ] Review the image, description and subsection order.',
+    '- [ ] Check the file changes and CI results.',
+    '', 'After verifying payment, you can record the date in `confirmed_on` (YYYY-MM-DD).'
+  ].join('\n');
+  const pull = await api('/pulls', {head: branch, base, title, body}, [422]);
+  const number = pull?.number || await openPull();
+  if (!number) throw new SubmissionError('GitHub could not open this pull request. Contact a maintainer.', 502);
+  return number;
+}

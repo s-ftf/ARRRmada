@@ -1,186 +1,123 @@
-document.addEventListener("DOMContentLoaded", function() {
-  // Variable to track if the QR popup is open
-  let isQrPopupOpen = false;
+// Keep this file self-contained. Existing sites load it directly at this path.
+(() => {
+  'use strict';
+  if (window.ARRRmadaBadge) return;
+  const example = 'pirate1...<your payment address>...';
 
-  // Select all elements with the class name 'donation-container'
-  let donationContainers = document.querySelectorAll('.donation-container');
+  // Pirate mainnet Sapling and Ironwood use Bech32 with a 43-byte payload.
+  // Check the encoding and checksum only. A wallet must verify the recipient.
+  function isAddress(address) {
+    if (typeof address !== 'string') return false;
+    const parts = /^(zs|pirate)1([a-z0-9]{75})$/.exec(address);
+    if (!parts) return false;
+    const [, prefix, data] = parts;
+    const words = Array.from(data, c => 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.indexOf(c));
+    if (words.includes(-1) || (words[68] & 1)) return false; // 344 bits plus one zero padding bit
 
-  // Iterate over each container
-  donationContainers.forEach((container) => {
-    // Select specific elements within the container
-    let donationLink = container.querySelector('.donation-link');
-    let donationImage = container.querySelector('.donation-image');
-    let qrcodePopup = container.querySelector('.qrcode-popup');
-
-    // Attach an event listener to donationLink for click event
-    donationLink.addEventListener('click', function(e) {
-      // Prevent the default action to also initiate the URI when the button is clicked
-      e.preventDefault();
-
-      // Get the href attribute of the clicked link
-      let href = this.getAttribute('href');
-      // Extract the part of href after "pirate:"
-      let addr = href.split(':')[1];
-
-      // Create a new QR code
-      let qr = qrcode(4, 'L');
-      qr.addData(addr);
-      qr.make();
-
-      // Generate an img tag with the QR code
-      let imgTag = qr.createImgTag(4);
-
-      // Create a new div element for the QR code and address
-      let popupContainer = document.createElement('div');
-      popupContainer.className = 'qrcode-container';
-
-      // Create the text HTML with the address
-      let textHTML = "<p class='qrcode-text'>" + addr + "</p>";
-
-      // Add the QR code image and the address to the div
-      popupContainer.innerHTML = imgTag + textHTML;
-
-      // Empty the popup and append the new content
-      qrcodePopup.innerHTML = '';
-      qrcodePopup.appendChild(popupContainer);
-
-      // Make the popup visible
-      qrcodePopup.style.opacity = 1;
-      qrcodePopup.style.visibility = 'visible';
-
-      // Set the flag to true since the QR popup is now open
-      isQrPopupOpen = true;
-
-      // Calculate position for the popup
-      let imgRect = donationImage.getBoundingClientRect();
-      let popupRect = qrcodePopup.getBoundingClientRect();
-      let scrollTop = window.scrollY || document.documentElement.scrollTop;
-
-      let left = imgRect.left + window.scrollX + (imgRect.width - popupRect.width) / 2;
-      let top = imgRect.top + window.scrollY - popupRect.height;
-
-      // Position the popup on the screen
-      qrcodePopup.style.left = left + 'px';
-      qrcodePopup.style.top = top + 'px';
-
-      // Add class for the bubble speech effect
-      qrcodePopup.classList.add('speech-bubble');
-
-      // Create a close button
-      let closeButton = document.createElement('button');
-      closeButton.innerHTML = '&times;';
-      closeButton.className = 'close-button';
-      closeButton.style.position = 'absolute';
-      closeButton.style.top = '5px';
-      closeButton.style.right = '10px';
-      closeButton.style.color = 'red';
-      closeButton.style.background = 'none';
-      closeButton.style.border = 'none';
-      closeButton.style.fontSize = '30px';
-      closeButton.style.fontWeight = 'bold';
-      closeButton.style.cursor = 'pointer';
-      closeButton.addEventListener('click', function() {
-        // Hide the popup when the close button is clicked
-        qrcodePopup.style.opacity = 0;
-        setTimeout(function() {
-            qrcodePopup.style.visibility = 'hidden';
-        }, 500); // delay should match the transition duration
-
-        // Set the flag to false since the QR popup is now closed
-        isQrPopupOpen = false;
-        
-        // Dispatch mouseout event to donationLink
-        var event = new MouseEvent('mouseout', {
-          view: window,
-          bubbles: true,
-          cancelable: true
-        });
-        donationLink.dispatchEvent(event);
+    const generators = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    const hrp = Array.from(prefix, c => c.charCodeAt(0));
+    let check = 1;
+    for (const word of [...hrp.map(c => c >> 5), 0, ...hrp.map(c => c & 31), ...words]) {
+      const high = check >>> 25;
+      check = ((check & 0x1ffffff) << 5) ^ word;
+      generators.forEach((generator, i) => {
+        if (high & (1 << i)) check ^= generator;
       });
+    }
+    return check === 1;
+  }
 
-      // Add the close button to the popup
-      popupContainer.appendChild(closeButton);
-    });
+  function qrDataURL(address) {
+    if (address !== example && !isAddress(address)) throw new Error('Invalid ARRR address');
+    const qr = qrcode(0, 'M');
+    qr.addData(address);
+    qr.make();
+    return qr.createDataURL(5);
+  }
 
-    // Add a click event listener to the entire document
-    document.addEventListener('click', function(event) {
-      // If clicked outside the popup, hide the popup
-      if (!qrcodePopup.contains(event.target) && event.target !== donationLink && event.target !== donationImage) {
-        qrcodePopup.style.opacity = 0;
-        setTimeout(function() {
-            qrcodePopup.style.visibility = 'hidden';
-        }, 500); // delay should match the transition duration
+  function makePanel(address, donation) {
+    const demo = address === null;
+    if (demo) address = example;
+    const panel = document.createElement('div');
+    panel.style.cssText = 'box-sizing:border-box;width:300px;max-width:100%;padding:16px;margin:8px auto;background:white;color:#161616;border-radius:8px;text-align:center;font:16px/1.4 system-ui,sans-serif';
+    const title = document.createElement('strong');
+    title.textContent = donation ? 'Donate ARRR' : 'Pay with ARRR';
+    const qr = document.createElement('img');
+    qr.src = qrDataURL(address);
+    qr.alt = 'QR code for the ARRR address below';
+    qr.style.cssText = 'display:block;max-width:100%;height:auto;margin:auto';
+    const text = document.createElement('code');
+    text.textContent = address;
+    text.style.cssText = 'display:block;color:#222;background:#f2f2ef;overflow-wrap:anywhere;white-space:normal;user-select:all;font:14px/1.45 monospace;padding:8px';
+    panel.append(title, qr, text);
+    if (demo) {
+      const note = document.createElement('div');
+      note.textContent = 'Preview only';
+      note.style.cssText = 'margin-top:12px;font-size:14px;color:#644800';
+      panel.append(note);
+    } else {
+      const wallet = document.createElement('a');
+      wallet.href = 'pirate:' + address;
+      wallet.textContent = 'Open in wallet';
+      wallet.style.cssText = 'display:inline-block;margin-top:12px;text-decoration:underline;color:#644800';
+      panel.append(wallet);
+    }
+    return panel;
+  }
 
-        // Set the flag to false since the QR popup is now closed
-        isQrPopupOpen = false;
-        
-        // Dispatch mouseout event to donationLink
-        var event = new MouseEvent('mouseout', {
-          view: window,
-          bubbles: true,
-          cancelable: true
-        });
-        donationLink.dispatchEvent(event);
+  // Copied into new embeds as a standalone event listener. Keep it independent
+  // of the generator, its styles, and the QR library.
+  function openPopup(event, source = event.currentTarget.nextElementSibling) {
+    const dialog = document.createElement('dialog');
+    if (!dialog.showModal) return; // Native details or the original wallet link
+    event.preventDefault();
+    const panel = source.cloneNode(true);
+    dialog.setAttribute('aria-label', panel.querySelector('strong').textContent);
+    dialog.style.cssText = 'position:fixed;inset:0;width:310px;max-width:94vw;max-height:92vh;overflow:auto;padding:0;border:0;border-radius:10px;background:white;margin:auto;box-shadow:0 8px 48px #0005';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap';
+    function button(label, action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      btn.style.cssText = 'cursor:pointer;border:1px solid #d4be80;background:#f6dfa1;color:#201800;padding:10px 14px;border-radius:5px;font:600 14px system-ui,sans-serif';
+      btn.addEventListener('click', action);
+      actions.append(btn);
+      return btn;
+    }
+    const copy = button('Copy address', async () => {
+      const address = panel.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(address.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        window.getSelection().selectAllChildren(address);
+        copy.textContent = 'Selected for copying';
       }
     });
-
-    // Apply styling to the popup
-    qrcodePopup.style.position = 'absolute';
-    qrcodePopup.style.visibility = 'hidden';
-    qrcodePopup.style.opacity = 0;
-    qrcodePopup.style.transition = 'opacity 0.4s ease-in-out';
-    qrcodePopup.style.border = 'none';
-    qrcodePopup.style.background = 'white';
-    qrcodePopup.style.padding = '10px 8px 20px';
-    qrcodePopup.style.textAlign = 'center';
-    qrcodePopup.style.maxWidth = '225px';
-    qrcodePopup.style.width = '100%';
-    qrcodePopup.style.margin = 'auto';
-    qrcodePopup.style.fontSize = '12px';
-    qrcodePopup.style.wordBreak = 'break-all';
-    qrcodePopup.style.color = '#333';
-    qrcodePopup.style.boxShadow = '0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19)';
-    qrcodePopup.style.borderRadius = "5px";
-
-    // Add hover effect to the donation link
-    donationLink.style.display = 'inline-block';
-    donationLink.style.transition = 'transform 0.3s ease-in-out';
-    donationLink.addEventListener('mouseover', function() {
-      // Only apply the scale if the QR popup is not open
-      if (!isQrPopupOpen) {
-        this.style.transform = 'scale(1.1)';
-      }
+    copy.setAttribute('aria-live', 'polite');
+    button('Close', () => dialog.close());
+    panel.append(actions);
+    dialog.append(panel);
+    dialog.addEventListener('click', e => {
+      if (e.target === dialog) dialog.close();
     });
-    donationLink.addEventListener('mouseout', function() {
-      // Only apply the scale if the QR popup is not open
-      if (!isQrPopupOpen) {
-        this.style.transform = 'scale(1)';
-      }
-    });
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    copy.focus();
+  }
+
+  // Older generated embeds used IDs. The demo used classes. Both ship the
+  // recipient in the same link, even on pages with multiple script tags.
+  document.addEventListener('click', event => {
+    const link = event.target.closest('.donation-container a[href^="pirate:"]');
+    if (!link || event.defaultPrevented) return;
+    const address = link.getAttribute('href').slice('pirate:'.length);
+    if (isAddress(address)) openPopup(event, makePanel(address, true));
   });
 
-  // Create an inverted triangle on the bottom of the popup like a speech bubble
-  let style = document.createElement('style');
-  style.innerHTML = `
-    .speech-bubble::before {
-      content: "";
-      position: absolute;
-      bottom: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 0;
-      height: 0;
-      border-left: 10px solid transparent;
-      border-right: 10px solid transparent;
-      border-top: 10px solid white;
-      filter: drop-shadow(3px 3px 1px  rgba(0, 0, 0, 0.19);
-    }
-  `;
-
-  // Append the style element to the head of the document
-  document.head.appendChild(style);
-});
-
+  window.ARRRmadaBadge = { isAddress, qrDataURL, makePanel, openPopup };
 
 //---------------------------------------------------------------------
 
@@ -2475,12 +2412,4 @@ var qrcode = function() {
   
   }();
   
-  (function (factory) {
-    if (typeof define === 'function' && define.amd) {
-        define([], factory);
-    } else if (typeof exports === 'object') {
-        module.exports = factory();
-    }
-  }(function () {
-      return qrcode;
-  }));
+})();
