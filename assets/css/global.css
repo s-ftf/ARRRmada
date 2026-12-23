@@ -276,7 +276,7 @@ button:disabled { cursor: default; }
   letter-spacing: .7px;
   -webkit-font-smoothing: auto;
 }
-.site-footer > a {
+.site-footer a {
   width: 240px;
   color: #a2a6ad;
   text-wrap: balance;
@@ -297,8 +297,6 @@ button:disabled { cursor: default; }
 .site-footer img { object-fit: contain; }
 .site-footer span { color: #bb9645; }
 .site-footer a:hover span { color: #ffbd30; }
-.directory-notice { flex-basis: 100%; padding-inline: max(0px, 50% - 36ch); font-size: 13px; text-wrap: pretty; }
-.directory-notice a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 .prose { max-width: 730px; margin: 60px auto; }
 .prose h1 { font-size: clamp(32px, 5vw, 54px); letter-spacing: -.05em; }
 .prose h2 { margin-top: 36px; font-size: 23px; letter-spacing: -.5px; }
