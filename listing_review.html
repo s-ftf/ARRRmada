@@ -78,8 +78,8 @@ listing_preview: true
         </ul>
 
         <h4>Merchant site content</h4>
-        <p>If the checks raise no concerns, enter the public address in the isolated browser and compare the site with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>. Stop on security warnings or unexpected redirects. Don’t sign in, download files or connect a wallet.</p>
-        <p id="proposed-site" hidden><bdi id="proposed-url" dir="ltr"></bdi></p>
+        <p>If the checks raise no concerns, open the merchant’s website in the isolated browser and compare it with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
+        <p id="proposed-site" hidden><bdi dir="ltr"><a id="proposed-url" aria-haspopup="dialog" aria-controls="external-link" target="_blank" rel="noopener noreferrer"></a></bdi></p>
 
         <h4>Pirate Chain listing</h4>
         <p>Confirm that the merchant’s public website says it accepts ARRR and explains how to pay at checkout.</p>
@@ -153,3 +153,13 @@ listing_preview: true
     </section>
   </article>
 </div>
+
+<dialog id="external-link" aria-labelledby="external-title" aria-describedby="external-description external-url">
+  <h2 id="external-title">Open external link?</h2>
+  <p id="external-description">The merchant’s website will open in a new tab.</p>
+  <bdi id="external-url" dir="ltr"></bdi>
+  <div class="external-actions">
+    <button type="button" class="button secondary" id="external-cancel" autofocus>Cancel</button>
+    <a class="button" id="external-continue" target="_blank" rel="noopener noreferrer">Continue</a>
+  </div>
+</dialog>

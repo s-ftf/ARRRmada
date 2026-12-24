@@ -56,6 +56,20 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
   const jump = document.querySelector('.prompt-jump');
   const picker = el('pr-picker');
   const listing = el('proposal-preview');
+  const website = el('proposed-url');
+  const external = el('external-link');
+  const proceed = el('external-continue');
+  function confirmWebsite(event) {
+    if (!website.hasAttribute('href') || event.button > 1) return;
+    event.preventDefault();
+    el('external-url').textContent = proceed.href = website.href;
+    external.showModal();
+  }
+  website.addEventListener('click', confirmWebsite);
+  website.addEventListener('auxclick', confirmWebsite);
+  el('external-cancel').addEventListener('click', () => external.close());
+  proceed.addEventListener('click', () => external.close());
+
   const categories = new Map(JSON.parse(listing.dataset.categories).map(item => [item.id, item.name]));
   const tags = new Map(JSON.parse(listing.dataset.tags).map(tag => [tag.id, tag]));
   for (const image of listing.querySelectorAll('img')) {
@@ -226,32 +240,36 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
     return {record, links, revision, image};
   }
 
-  function updateSafetyLinks(hostname = '') {
-    // Keep IP addresses, single-label names and local or reserved suffixes out of lookup URLs.
-    const domain = hostname.replace(/\.$/, '');
+  function isReviewDomain(domain) {
+    // Leave IP addresses, single-label names and local or reserved suffixes unlinked.
     const labels = domain.split('.');
-    const canLookup = domain.length <= 253 && labels.length > 1 &&
+    return domain.length <= 253 && labels.length > 1 &&
       labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) &&
       /^(?:[a-z]{2,}|xn--.+)$/.test(labels.at(-1)) &&
       !/\.(?:arpa|example|home|internal|invalid|lan|local|localhost|onion|test)$/.test(domain);
+  }
+
+  function updateSafetyLinks(domain = '') {
     for (const {link, home} of safetyLinks) {
-      link.href = canLookup ? new URL(link.dataset.lookup + encodeURIComponent(domain), home).href : home;
+      link.href = domain ? new URL(link.dataset.lookup + encodeURIComponent(domain), home).href : home;
     }
-    lookupHint.textContent = canLookup
+    lookupHint.textContent = domain
       ? 'Opening a link sends the hostname to that service. Searches may be shared.'
       : manualHint;
   }
 
   function showProposal(number, record, links, image) {
     linkPull(number);
-    // Keep submitted URLs inert so a click cannot open them on the reviewer's host.
-    const website = el('proposed-url');
     const url = URL.canParse(record.url) ? new URL(record.url) : null;
     const validUrl = url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
     if (validUrl) {
       website.textContent = url.href;
       el('review-domain').textContent = url.hostname;
-      if (number) updateSafetyLinks(url.hostname);
+      const domain = url.hostname.replace(/\.$/, '');
+      if (isReviewDomain(domain)) {
+        website.href = url.href;
+        if (number) updateSafetyLinks(domain);
+      }
     } else {
       website.textContent = 'Do not visit this address. Request a public HTTP or HTTPS URL without credentials.';
     }
@@ -290,6 +308,8 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
     el('review-domain').textContent = 'the domain';
     updateSafetyLinks();
     el('proposed-site').hidden = listing.hidden = true;
+    website.removeAttribute('href');
+    proceed.removeAttribute('href');
     setPreviewImage(null);
     el('proposed-image').removeAttribute('href');
     preview.value = template;

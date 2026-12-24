@@ -25,6 +25,8 @@ If anything suggests child sexual abuse material or sexual exploitation of minor
 
 Use current public sources and existing reputation reports first. Do not submit URLs or files for new scans, disclose private details, or send query strings or tokens to lookup services. Only consider ordinary read-only visits to public pages in an isolated browser if initial checks raise no alarms. Never access local, private or reserved destinations, including through redirects. Stop on security warnings, suspicious downloads or unsafe redirects. No probing for vulnerabilities, running PR code, downloading files, logins, form submissions, purchases, wallet connections, signatures, secrets, contact with the merchant or bypassing access or age controls. Skip anything you cannot do safely.
 
+Use your judgment to perform any additional safe, passive security and reputation checks you consider relevant. Report any concerns beyond those explicitly listed here.
+
 Review each area
 1. Domain safety. Check the exact hostname, any visible redirects and the destination against independent sources. Look for impersonation, lookalike domains, deceptive redirects, phishing or malware. Consult existing public reputation reports where appropriate. Explain any differences from the published listing. A clean scan alone cannot establish safety. Do not assume that the GitHub author is the merchant.
 
