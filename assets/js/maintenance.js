@@ -473,8 +473,105 @@ async function load() {
   }
 }
 
+function pullRow(pr, state) {
+  if (!Number.isSafeInteger(pr.number) || pr.number < 1 || typeof pr.title !== 'string') {
+    throw new Error('Invalid pull request.');
+  }
+  const row = node('li');
+  const details = node('div');
+  const title = node('a', '', 'pull-title');
+  title.href = page.dataset.repo + '/pull/' + pr.number;
+  title.target = '_blank';
+  title.rel = 'noopener noreferrer';
+  title.append(node('span', '#' + pr.number), node('bdi', pr.title), ' ↗');
+
+  const status = pr.merged_at ? 'Merged' : state === 'closed' ? 'Closed' : pr.draft ? 'Draft' : 'Open';
+  const meta = node('p', '', 'caption');
+  meta.append(node('span', status, 'pull-state ' + status.toLowerCase()));
+  if (pr.user?.login) meta.append(' · @' + pr.user.login);
+  const date = new Date(pr.merged_at || pr.closed_at || pr.created_at);
+  if (Number.isFinite(date.getTime())) {
+    const time = node('time', date.toLocaleDateString('en', {dateStyle: 'medium'}));
+    time.dateTime = date.toISOString();
+    meta.append(' · ', time);
+  }
+  details.append(title, meta);
+  row.append(details);
+  if (state === 'open' && /^listing\/[a-f0-9]{24}$/.test(pr.head?.ref)) {
+    const review = node('a', 'Review listing', 'review-listing');
+    review.href = el('pulls').dataset.review + '?pr=' + pr.number;
+    review.target = '_blank';
+    review.rel = 'noopener noreferrer';
+    row.append(review);
+  }
+  return row;
+}
+
+function setupPullRequests() {
+  const pulls = el('pulls');
+  const tabs = [...pulls.querySelectorAll('[role="tab"]')];
+  const api = 'https://api.github.com/repos' + new URL(page.dataset.repo).pathname + '/pulls';
+  for (const tab of tabs) {
+    const panel = el(tab.getAttribute('aria-controls'));
+    const state = panel.dataset.state;
+    const list = panel.querySelector('ul');
+    const notice = panel.querySelector('[role="status"]');
+    const more = panel.querySelector('button');
+    let nextPage = 1;
+
+    // Each tab keeps its own results and pagination, even if the other tab is active.
+    async function loadMore() {
+      if (more.disabled) return;
+      more.disabled = true;
+      notice.textContent = 'Loading ' + state + ' pull requests…';
+      try {
+        const query = new URLSearchParams({state, sort: 'updated', direction: 'desc', per_page: 10, page: nextPage});
+        const response = await fetch(api + '?' + query, {
+          credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+          headers: {Accept: 'application/vnd.github+json'}, signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) throw new Error('GitHub request failed.');
+        const rows = (await response.json()).map(pr => pullRow(pr, state));
+        list.append(...rows);
+        nextPage++;
+        notice.textContent = list.children.length ? '' : 'No ' + state + ' pull requests.';
+        more.hidden = !response.headers.get('Link')?.includes('rel="next"');
+        more.textContent = 'Load more';
+      } catch {
+        const link = node('a', 'View on GitHub ↗');
+        link.href = page.dataset.repo + '/pulls?q=is%3Apr+is%3A' + state;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        notice.replaceChildren('Couldn’t load ' + state + ' pull requests. ', link);
+        more.textContent = 'Try again';
+        more.hidden = false;
+      } finally {
+        more.disabled = false;
+      }
+    }
+    more.onclick = loadMore;
+    tab.onclick = () => {
+      for (const item of tabs) {
+        item.setAttribute('aria-selected', String(item === tab));
+        item.tabIndex = item === tab ? 0 : -1;
+        el(item.getAttribute('aria-controls')).hidden = item !== tab;
+      }
+      if (nextPage === 1) loadMore();
+    };
+    tab.onkeydown = event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(item => item !== tab);
+      next.focus();
+      next.click();
+    };
+  }
+  pulls.hidden = false;
+  tabs[0].click();
+}
+
 load().catch(error => {
   // A canceled sign-in or expired token leaves the proposal available for retry.
   if (actions.length) prepareSubmission();
   message(error.message);
-});
+}).finally(setupPullRequests);

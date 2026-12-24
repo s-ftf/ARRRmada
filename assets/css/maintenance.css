@@ -1,14 +1,14 @@
 .maintenance { max-width: 1060px; margin-block: 62px 90px; }
 .maintenance:has(.proposal[hidden]) { max-width: 650px; }
-.intro { margin-bottom: 36px; }
+.intro { margin-bottom: 22px; }
 .intro h1 { margin-bottom: 14px; font-size: clamp(32px, 4vw, 49px); letter-spacing: -.045em; }
 .intro p { font-size: 16px; text-wrap: balance; }
 .maintenance a, .text-button { color: var(--gold); }
 .maintenance a:hover, .text-button:hover { text-decoration: underline; }
 .workspace { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: start; }
 .workspace:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
-.composer, .proposal { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 0 26px 25px; }
-.composer { background: var(--surface); }
+.composer, .proposal, #pulls { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 0 26px 25px; }
+.composer, #pulls { background: var(--surface); }
 .composer:has(#editor[hidden]) { padding-bottom: 0; }
 .panel-head, .group, .tools, .group h3, .action-buttons, .help { display: flex; align-items: center; gap: 10px; }
 .panel-head, .group { justify-content: space-between; border-bottom: 1px solid var(--line); }
@@ -58,16 +58,38 @@
 #status:not(:empty) { padding: 15px 19px; margin-bottom: 22px; border: 1px solid #655838; border-radius: 5px; color: var(--ink); }
 #status a { font-weight: 600; }
 #problem:not(:empty) { color: #e8a395; margin-top: 16px; }
-.help { flex-wrap: wrap; gap: 10px 26px; margin-top: 26px; font-size: 14px; }
+.help { flex-wrap: wrap; gap: 10px 26px; margin-bottom: 30px; font-size: 14px; }
+#pulls { margin-top: 24px; padding-bottom: 0; }
+#pulls .panel-head { flex-wrap: wrap; padding-block: 14px; }
+.pull-tabs { display: flex; padding: 3px; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; }
+.pull-tabs button { padding: 7px 15px; border: 1px solid transparent; border-radius: 4px; color: var(--muted); font: 500 14px/1.4 var(--sans); }
+.pull-tabs button:hover { color: var(--ink); }
+.pull-tabs [aria-selected="true"] { color: var(--gold); background: #302d22; border-color: #756640; }
+.pull-list { list-style: none; margin: 0; padding: 0; }
+.pull-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; padding-block: 18px; }
+.pull-list li + li { border-top: 1px solid var(--line); }
+.pull-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.pull-list .pull-title { color: var(--ink); font-weight: 500; line-height: 1.4; }
+.pull-title span { margin-right: 10px; font: 13px var(--mono); color: var(--gold); }
+.pull-list .caption { margin-top: 4px; }
+.pull-state.open { color: #91cba3; }
+.pull-state.merged { color: #c7aaec; }
+.pull-state.closed { color: #e8a395; }
+.review-listing { flex: none; font-size: 13px; font-weight: 500; }
+#pulls [role="status"]:not(:empty) { padding-block: 20px; }
+#pulls .text-button { display: block; width: 100%; padding-block: 14px; border-top: 1px solid var(--line); }
 @media (max-width: 1000px) {
   .maintenance { margin-block: 38px 50px; max-width: 650px; }
   .workspace { grid-template-columns: minmax(0, 1fr); gap: 19px; }
 }
 @media (max-width: 550px) {
-  .composer, .proposal { padding: 0 17px 20px; }
+  .composer, .proposal, #pulls { padding-inline: 17px; }
+  .composer, .proposal { padding-bottom: 20px; }
   .panel-head { min-height: 63px; }
   .panel-head h2 { font-size: 20px; }
   .group { flex-direction: column; align-items: stretch; gap: 13px; }
   .tools :is(button, a) { flex: 1; min-height: 40px; }
+  .pull-tabs button { padding-inline: 11px; }
+  .pull-list li { flex-direction: column; align-items: flex-start; }
   #editor input, #editor select, #editor textarea { font-size: 16px; }
 }

@@ -13,6 +13,15 @@ style: maintenance
     <h1>ARRRmada Maintenance</h1>
     <p>Choose changes to merchants, categories, tags or payment buttons. Review them together and create a GitHub pull request.</p>
   </header>
+  <p class="help">
+    <a class="button secondary" href="{{ '/listing_review.html' | relative_url }}">
+      <svg width="18" height="18" fill="currentColor" aria-hidden="true">
+        <use href="{{ '/assets/img/icons/menu.svg' | relative_url }}#clipboard"></use>
+      </svg>
+      Review a merchant listing
+    </a>
+    <a href="{{ '/transfer.html' | relative_url }}">Fork or transfer the directory</a>
+  </p>
   <noscript>Enable JavaScript to build a maintenance proposal.</noscript>
   <p id="status" role="status" tabindex="-1">Loading the directory…</p>
   <div class="workspace" hidden>
@@ -87,15 +96,22 @@ style: maintenance
       </div>
     </section>
   </div>
-  <p class="help">
-    <a class="button secondary" href="{{ '/listing_review.html' | relative_url }}">
-      <svg width="18" height="18" fill="currentColor" aria-hidden="true">
-        <use href="{{ '/assets/img/icons/menu.svg' | relative_url }}#clipboard"></use>
-      </svg>
-      Review a merchant listing
-    </a>
-    <a href="{{ site.repo }}/pulls">Open pull requests ↗</a>
-    <a href="{{ '/transfer.html' | relative_url }}">Fork or transfer the directory</a>
-  </p>
+  <section id="pulls" aria-labelledby="pulls-title" data-review="{{ '/listing_review.html' | relative_url }}" hidden>
+    <div class="panel-head">
+      <h2 id="pulls-title">Pull requests</h2>
+      <div class="pull-tabs" role="tablist" aria-label="Pull request status">
+        <button type="button" role="tab" id="tab-open" aria-controls="pulls-open" aria-selected="true">Open</button>
+        <button type="button" role="tab" id="tab-closed" aria-controls="pulls-closed" aria-selected="false" tabindex="-1">Closed</button>
+      </div>
+    </div>
+    {% assign states = 'open,closed' | split: ',' %}
+    {% for state in states %}
+      <div id="pulls-{{ state }}" role="tabpanel" aria-labelledby="tab-{{ state }}" data-state="{{ state }}" tabindex="0"{% if state == 'closed' %} hidden{% endif %}>
+        <ul class="pull-list"></ul>
+        <p class="caption" role="status"></p>
+        <button type="button" class="text-button" hidden>Load more</button>
+      </div>
+    {% endfor %}
+  </section>
 </section>
 <script type="module" src="{{ '/assets/js/maintenance.js' | relative_url }}"></script>
