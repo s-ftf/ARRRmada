@@ -1,4 +1,5 @@
-import { plan, suggestCategoryId, nextTagId, maxTagId, merchantLimits } from './maintenance-model.js';
+import { plan, suggestCategoryId, nextTagId, maxTagId, merchantLimits, buttonNameLimit, buttonRows } from './maintenance-model.js';
+import { buttonSvg, readButtonFile } from './button-art.js';
 import { resize } from './merchant-image.js';
 import { renderTurnstile } from './turnstile.js';
 
@@ -74,6 +75,7 @@ function render(next) {
   for (const [group, list] of Object.entries({category: directory.categories, tag: directory.tags, merchant: directory.merchants})) {
     el(group + '-count').textContent = list.length;
   }
+  el('button-count').textContent = buttonRows(directory).length;
   el('total').textContent = actions.length + (actions.length === 1 ? ' action' : ' actions');
   el('proposal').hidden = actions.length === 0;
   el('actions').replaceChildren();
@@ -98,7 +100,8 @@ function render(next) {
     source.cover.includes(m.id) !== directory.cover.includes(m.id)).length;
   el('impact').textContent = !actions.length ? '' : !changed.length ? 'These actions cancel each other out.' :
     [changed.includes('categories') && 'Categories', changed.includes('tags') && 'Tags',
-      count && (count + (count === 1 ? ' merchant' : ' merchants'))].filter(Boolean).join(' · ');
+      count && (count + (count === 1 ? ' merchant' : ' merchants')),
+      changed.includes('buttons') && 'Payment buttons'].filter(Boolean).join(' · ');
 }
 
 function prepareSubmission() {
@@ -232,12 +235,73 @@ function merchantFields(data, a, row) {
   fields.append(display);
 }
 
+function buttonFields(data, a, row, artwork) {
+  const preview = node('img', '', 'button-preview');
+  const show = svg => { preview.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); };
+  if (row) {
+    preview.alt = row.name;
+    if (artwork.has(row.id)) show(artwork.get(row.id));
+    else preview.src = 'button/' + encodeURIComponent(row.id);
+    fields.append(preview);
+    hint('This removes ' + row.name + ' from ' + row.group + '. Published SVG links will keep working.');
+    return;
+  }
+
+  const group = select('Button type', 'group', [
+    {id: 'Payments', name: 'Payment'}, {id: 'Donations', name: 'Donation'}
+  ], a.group || 'Payments');
+  const name = input('Design name', 'name', a.name || '', buttonNameLimit);
+  name.placeholder = 'e.g. Deep Sea Gold';
+  let drawing = a.artwork;
+  const upload = node('input');
+  Object.assign(upload, {type: 'file', accept: '.svg,image/svg+xml', required: !drawing});
+  field(drawing ? 'Replace SVG artwork (optional)' : 'SVG artwork', upload);
+  hint('Use a wide SVG up to 128 KB with a viewBox. Convert text to paths. Leave out scripts, styles, linked files and embedded images.');
+  const sample = node('a', 'Download a sample SVG', 'text-button');
+  group.onchange = () => {
+    const example = buttonRows(source).find(row => row.group === group.value);
+    sample.hidden = !example;
+    if (example) {
+      sample.href = 'button/' + encodeURIComponent(example.id);
+      sample.download = example.id;
+    }
+  };
+  group.onchange();
+  fields.append(sample);
+  preview.alt = 'Button preview';
+  fields.append(preview);
+  function update(image) {
+    if (image) show(buttonSvg(image, group.value === 'Donations' ? 'donate-preview.svg' : 'pay-preview.svg', name.value));
+    preview.hidden = !image;
+    drawing = image;
+    upload.required = !image;
+  }
+  update(drawing);
+  upload.onchange = async () => {
+    const file = upload.files[0];
+    if (!file) return update(a.artwork);
+    form.inert = el('save').disabled = el('cancel').disabled = true;
+    el('problem').textContent = '';
+    try {
+      update(await readButtonFile(file));
+    } catch (error) {
+      upload.value = '';
+      update(a.artwork);
+      el('problem').textContent = error.message;
+    } finally {
+      form.inert = el('save').disabled = el('cancel').disabled = false;
+    }
+  };
+  return () => drawing;
+}
+
 function start(type, index = actions.length) {
   message('');
   const action = actions[index] || {type};
   const [verb, group] = type.split('-');
-  const data = plan(source, actions.slice(0, index)).directory;
-  const title = verb[0].toUpperCase() + verb.slice(1) + ' ' + group;
+  const {directory: data, artwork} = plan(source, actions.slice(0, index));
+  const kind = group === 'button' ? 'payment button' : group;
+  const title = verb[0].toUpperCase() + verb.slice(1) + ' ' + kind;
   el('action-title').textContent = title;
   el('choices').hidden = true;
   form.hidden = el('cancel').hidden = false;
@@ -246,7 +310,7 @@ function start(type, index = actions.length) {
   el('save').textContent = actions[index] ? 'Save action' : 'Add to proposal';
   el('selection').replaceChildren();
   form.elements.note.value = action.note || '';
-  let selected;
+  let selected, readArtwork;
   function populate(row) {
     selected = row;
     fields.replaceChildren();
@@ -255,7 +319,8 @@ function start(type, index = actions.length) {
     if (el('finish').hidden) return;
     const initial = row?.id === action.id || verb === 'add' ? action : {type};
     try {
-      ({category: categoryFields, tag: tagFields, merchant: merchantFields})[group](data, initial, row);
+      if (group === 'button') readArtwork = buttonFields(data, initial, row, artwork);
+      else ({category: categoryFields, tag: tagFields, merchant: merchantFields})[group](data, initial, row);
     } catch (error) {
       hint(error.message);
       el('finish').hidden = true;
@@ -264,11 +329,14 @@ function start(type, index = actions.length) {
   if (verb === 'add') {
     populate();
   } else {
-    const items = {category: data.categories, tag: data.tags, merchant: data.merchants}[group]
+    const items = {category: data.categories, tag: data.tags, merchant: data.merchants, button: buttonRows(data)}[group]
       .filter(row => !(verb === 'remove' && row.general))
       .sort((a, b) => a.name.localeCompare(b.name));
-    const options = group === 'merchant' ? items.map(m => ({id: m.id, name: m.name + ' · ' + m.id})) : items;
-    const picker = select('Choose a ' + group, 'current', options, action.id, el('selection'));
+    let options = items;
+    if (group === 'merchant') options = items.map(m => ({id: m.id, name: m.name + ' · ' + m.id}));
+    if (group === 'button') options = items.map(b => ({id: b.id, name: b.group + ' · ' + b.name}))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const picker = select('Choose a ' + kind, 'current', options, action.id, el('selection'));
     if (type === 'remove-tag') hint('To remove a General tag, remove its category.', el('selection'));
     picker.onchange = () => populate(items.find(row => String(row.id) === picker.value));
     picker.onchange();
@@ -283,6 +351,10 @@ function start(type, index = actions.length) {
     if (verb === 'remove') {
       if (group === 'tag') next.target = Number(values.get('target'));
       if (group === 'category') next.target = values.get('target');
+    } else if (group === 'button') {
+      next.name = values.get('name');
+      next.group = values.get('group');
+      next.artwork = readArtwork();
     } else if (group === 'category') {
       if (!selected) next.newId = action.newId ?? nextTagId(data);
       next.id = selected?.id || values.get('id');

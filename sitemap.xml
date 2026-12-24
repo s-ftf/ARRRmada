@@ -1,0 +1,20 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  {%- assign pages = site.html_pages | where: 'layout', 'page' | sort: 'url' %}
+  {%- for item in pages %}
+  {%- unless item.noindex %}
+  <url>
+    <loc>{{ item.url | replace: '/index.html', '/' | absolute_url | xml_escape }}</loc>
+    {%- if item.url == '/' %}
+    <image:image><image:loc>{{ site.social_image.path | absolute_url | xml_escape }}</image:loc></image:image>
+    {%- for entry in site.data.merchants limit: 999 %}
+    <image:image><image:loc>{{ '/assets/img/merchants/' | append: entry[1].image | absolute_url | xml_escape }}</image:loc></image:image>
+    {%- endfor %}
+    {%- endif %}
+  </url>
+  {%- endunless %}
+  {%- endfor %}
+</urlset>

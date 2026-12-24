@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { plan, suggestCategoryId, nextTagId, PlanError } from '../assets/js/maintenance-model.js';
+import { plan, buttonRows, suggestCategoryId, nextTagId, PlanError } from '../assets/js/maintenance-model.js';
 import worker from '../worker/index.mjs';
 
 const site = 'https://demo.example/site';
@@ -25,8 +25,19 @@ const source = {
       payment: 'Ask', submitted_on: '2025-01-01', tags: [1], legacy_tags: [8]},
     {id: 'BCDE2345', name: 'Flights', description: 'Air', url: 'https://air.example/', image: 'air.webp', tags: [3]}
   ],
-  cover: ['BCDE2345']
+  cover: ['BCDE2345'],
+  buttons: [
+    {title: 'Payments', designs: {'solid.svg': 'Gold'}},
+    {title: 'Donations', designs: {'donate-wax.svg': 'Wax'}}
+  ],
+  buttonFiles: ['solid.svg', 'donate-wax.svg', 'pay-sea-glass.svg']
 };
+const artwork = ['svg', {viewBox: '0 0 280 78'}, [
+  ['defs', {}, [['linearGradient', {id: 'gold'}, [['stop', {offset: '0', 'stop-color': '#ffe488'}, []]]]]],
+  ['rect', {width: '280', height: '78', fill: 'url(#gold)'}, []]
+]];
+const addButton = {type: 'add-button', name: 'Sea & Glass', group: 'Payments', artwork};
+const removeButton = {type: 'remove-button', id: 'solid.svg'};
 const changes = [
   {type: 'add-category', id: 'craft', name: 'Craft', hint: 'Courses', newId: 13},
   {type: 'add-tag', category: 'craft', name: 'Drawing', aliases: 'pencil, Pencil, drawing', newId: 14},
@@ -40,7 +51,7 @@ const changes = [
 const payload = {actions: changes, revision, code: 'test-code', verifier: 'a'.repeat(43), 'cf-turnstile-response': 'challenge'};
 const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
-test('all eight actions share one ordered preview without changing the input', () => {
+test('category, tag and merchant actions share one ordered preview without changing the input', () => {
   const original = structuredClone(source);
   const {directory, steps} = plan(source, changes);
   assert.deepEqual(source, original);
@@ -60,6 +71,28 @@ test('all eight actions share one ordered preview without changing the input', (
   general.merchants[0].tags = [2];
   assert.deepEqual(plan(general, changes.slice(4, 6)).directory.merchants[0].tags, [4]);
   assert.throws(() => plan(source, changes.slice(1)), /Action 1/);
+});
+
+test('adding and removing designs preserves archived files, unique SVG IDs and ordered previews', () => {
+  const actions = [addButton, {...addButton, group: 'Donations'}, removeButton];
+  const preview = plan(source, actions);
+  assert.deepEqual(preview.changed, ['buttons']);
+  assert.deepEqual(buttonRows(preview.directory).map(b => b.id), ['pay-sea-glass-2.svg', 'donate-wax.svg', 'donate-sea-glass.svg']);
+  assert.deepEqual(buttonRows(source).map(b => b.id), ['solid.svg', 'donate-wax.svg']);
+  const [payment, donation] = preview.artwork.values();
+  assert.match(payment, /aria-label="Pay with ARRR · Sea &#38; Glass"/);
+  assert.match(donation, /aria-label="Donate ARRR · Sea &#38; Glass"/);
+  assert.match(payment, /id="arrbtn-pay-sea-glass-2--gold"/);
+  assert.match(payment, /url\(#arrbtn-pay-sea-glass-2--gold\)/);
+  assert.doesNotMatch(donation, /arrbtn-pay-/);
+  const canceled = plan(source, [addButton, {type: 'remove-button', id: 'pay-sea-glass-2.svg'}]);
+  assert.deepEqual(canceled.changed, []);
+  assert.equal(canceled.artwork.size, 0);
+  assert.throws(() => plan(source, [removeButton, {type: 'remove-button', id: 'donate-wax.svg'}]), /at least one/);
+  for (const invalid of [{...addButton, group: 'unknown'}, {...addButton, name: ' GOLD '},
+    {...removeButton, id: '../index.html'}, {...removeButton, id: 'pay-sea-glass.svg'}]) {
+    assert.throws(() => plan(source, [invalid]), PlanError);
+  }
 });
 
 test('merchant edits allow 320 characters for descriptions and 160 for payment instructions', () => {
@@ -148,9 +181,10 @@ function mock(t, {permission = 'write', user = 123, current = revision, publishe
     if (path.startsWith('/contents/_data/')) {
       assert.equal(new URL(url).searchParams.get('ref'), revision);
       const key = path.split('/').pop().split('.')[0];
-      const lines = key === 'browse' ? 'cover: [BCDE2345]\n' :
+      const lines = key === 'buttons' ? '- title: Payments\n  designs:\n    solid.svg: Gold\n- title: Donations\n  designs:\n    donate-wax.svg: Wax\n' :
+        key === 'browse' ? 'cover: [BCDE2345]\n' :
         source[key].map(item => '- id: ' + item.id + '\n  name: ' + item.name + '\n').join('');
-      return Response.json({content: Buffer.from('# Header\n' + lines).toString('base64')});
+      return Response.json({content: Buffer.from(key === 'buttons' ? lines : '# Header\n' + lines).toString('base64')});
     }
     throw new Error('Unexpected request');
   });
@@ -202,6 +236,49 @@ test('invalid action at the end of a batch prevents all writes', async t => {
   const writes = mock(t);
   assert.equal((await send({...payload, actions: [...changes, changes.at(-1)]})).status, 400);
   assert.deepEqual(writes, []);
+});
+
+test('the Worker rejects invalid or active SVG artwork before writing any files', async t => {
+  const writes = mock(t);
+  const invalid = [
+    null, '<svg></svg>', ['svg', {}, []], ['svg', {viewBox: '0 0 -2 10'}, artwork[2]],
+    ...[['script', {}, []], ['foreignObject', {}, []], ['image', {}, []], ['text', {}, []],
+      ['use', {href: 'https://example.org/icon.svg'}, []], ['path', {fill: 'url(#missing)'}, []],
+      ['path', {style: 'color:red'}, []], ['path', {id: 'gold'}, []], ['rect', {onload: 'run()'}, []],
+      ['rect', {fill: 'url(https://example.org/)'}, []], ['rect', {width: '{{ site.title }}'}, []],
+      ['path', {d: 'M'.repeat(131072)}, []]
+    ].map(node => ['svg', artwork[1], [...artwork[2], node]])
+  ];
+  for (const drawing of invalid) {
+    const response = await send({...payload, actions: [changes[0], {...addButton, artwork: drawing}]});
+    assert.equal(response.status, 400);
+  }
+  assert.deepEqual(writes, []);
+});
+
+test('button changes and merchant updates share a PR with only the intended files', async t => {
+  const writes = mock(t);
+  const actions = [removeButton, {...addButton, group: 'Donations', name: 'Blue: "Sky"', id: '../bad.svg',
+    note: 'Donation design'}, {type: 'edit-merchant', id: 'ABCD1234', changes: {name: 'Shop'}}];
+  const response = await send({...payload, actions});
+  assert.equal(response.status, 201);
+  const [tree,,,pr] = writes;
+  assert.deepEqual(tree.tree.map(file => file.path), ['_data/buttons.yml', 'button/donate-blue-sky.svg', '_data/merchants/ABCD1234.json']);
+  assert.equal(tree.tree[0].content, '- title: Payments\n  designs: {}\n- title: Donations\n  designs:\n' +
+    '    donate-wax.svg: Wax\n    donate-blue-sky.svg: "Blue: \\"Sky\\""\n');
+  assert.match(tree.tree[1].content, /aria-label="Donate ARRR · Blue: &#34;Sky&#34;"/);
+  assert.doesNotMatch(JSON.stringify(tree.tree), /Donation design/);
+  assert.match(pr.title, /ARRRmada Maintenance · 3 actions/);
+  assert.match(pr.body, /Donation design/);
+  assert.match(pr.body, /Remove Gold from Payments/);
+  assert.match(pr.body, /payment and donation gallery/);
+});
+
+test('a removal alone changes only the catalog', async t => {
+  const writes = mock(t);
+  assert.equal((await send({...payload, actions: [removeButton]})).status, 201);
+  assert.deepEqual(writes[0].tree.map(file => file.path), ['_data/buttons.yml']);
+  assert.doesNotMatch(writes[0].tree[0].content, /solid\.svg/);
 });
 
 test('multiline notes stay quoted in the pull request and out of directory files', async t => {

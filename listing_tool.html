@@ -1,6 +1,7 @@
 ---
 layout: page
-title: Create a listing
+title: List your business in the Pirate Chain directory
+description: Accept ARRR? Add your business to ARRRmada. Preview your listing, explain how customers can pay with Pirate Chain and submit it for review.
 style: listing
 script: listing
 ---
@@ -136,7 +137,7 @@ script: listing
           </span>
         </div>
       </div>
-      <section id="main-preview" aria-labelledby="main-label" hidden>
+      <section id="main-preview" aria-labelledby="main-label" data-nosnippet hidden>
         <div class="merchant">
           <div class="merchant-heading">
             <div class="art">
@@ -156,7 +157,7 @@ script: listing
           </div>
         </div>
       </section>
-      <section id="full-preview" aria-labelledby="full-label">
+      <section id="full-preview" aria-labelledby="full-label" data-nosnippet>
         <div class="listing-sample">
           <div class="sample-image">
             <img alt="" class="detail-image" id="sample-image" hidden>
@@ -200,6 +201,5 @@ script: listing
     </div>
     <input id="submission-url" aria-label="Public pull request link" readonly hidden>
     <p class="submission-help">Need help or haven’t heard back in 48 hours? Share your pull request link with us on <a class="listing-link" href="{{ site.discord_url | escape }}" target="_blank" rel="noopener noreferrer">Pirate Chain Discord ↗</a>.</p>
-    <p class="listing-note"><a class="listing-link" href="{{ '/' | relative_url }}">Back to the directory</a></p>
   </dialog>
 </section>

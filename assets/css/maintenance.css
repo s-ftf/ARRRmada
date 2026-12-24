@@ -53,6 +53,7 @@
 #editor summary::before { content: '+ '; }
 #editor details[open] summary::before { content: '− '; }
 #editor .photo { display: block; width: 155px; aspect-ratio: 1.65; object-fit: contain; background: var(--bg); margin-top: 18px; }
+#editor .button-preview { margin-top: 18px; width: 100%; height: 125px; padding: 16px; object-fit: contain; background: var(--directory-bg); border-radius: 6px; }
 #save { margin-top: 20px; }
 #status:not(:empty) { padding: 15px 19px; margin-bottom: 22px; border: 1px solid #655838; border-radius: 5px; color: var(--ink); }
 #status a { font-weight: 600; }

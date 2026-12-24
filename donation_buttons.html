@@ -1,7 +1,7 @@
 ---
 layout: page
-title: ARRR payment buttons
-description: Create a payment or donation button with your own Pirate Chain address, QR code and wallet link.
+title: Pirate Chain payment and donation buttons
+description: Create an ARRR payment or donation button for your website. Add your Pirate Chain address and copy the HTML with a QR code and wallet link.
 style: buttons
 ---
 <script defer src="{{ '/button/donate_arrr.js' | relative_url }}"></script>
@@ -14,7 +14,9 @@ style: buttons
       <legend>Choose a design</legend>
       <a class="jump" href="#setup">Preview ↓</a>
       <noscript><p>Enable JavaScript to create a payment button, or download the SVG artwork below.</p></noscript>
+      {% assign first_design = true %}
       {% for group in site.data.buttons %}
+        {% if group.designs.size == 0 %}{% continue %}{% endif %}
         <h2>{{ group.title | escape }}</h2>
         <div class="badge-grid">
           {% for entry in group.designs %}
@@ -23,7 +25,7 @@ style: buttons
               <span class="art" aria-hidden="true">{% include_relative button/{{ file }} %}</span>
               <span class="caption">
                 <input type="radio" name="design" value="{{ file | escape }}"
-                       {% if forloop.parentloop.first and forloop.first %}checked{% endif %}
+                       {% if first_design %}checked{% assign first_design = false %}{% endif %}
                        aria-label="{{ group.title | escape }} · {{ entry[1] | escape }}">
                 {{ entry[1] | escape }}
               </span>
@@ -62,4 +64,5 @@ style: buttons
       </details>
     </section>
   </div>
+  <p class="gateway-help">Need automated checkout? <a href="{{ '/payment_gateways.html' | relative_url }}">Check ARRR payment gateway support</a>.</p>
 </section>

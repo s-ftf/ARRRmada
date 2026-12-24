@@ -25,7 +25,7 @@
     <details class="summary">
       <summary>Merchant details</summary>
       {% if merchant.payment %}<h4>How to pay with ARRR</h4><p>{{ merchant.payment | escape }}</p>{% endif %}
-      <a class="button" href="{{ merchant.url | escape }}" rel="noopener noreferrer" target="_blank">Visit merchant ↗</a>
+      <a class="button" href="{{ merchant.url | escape }}" rel="ugc noopener noreferrer" target="_blank">Visit {{ merchant.name | escape }} ↗</a>
       {% include merchant-notice.html %}
     </details>
   </noscript>

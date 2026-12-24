@@ -1,0 +1,80 @@
+{%- assign home_url = '/' | absolute_url -%}
+{%- assign website_id = home_url | append: '#website' -%}
+{%- assign publisher_id = home_url | append: '#organization' -%}
+{%- capture search_template -%}{{ home_url }}?q={search_term_string}{%- endcapture -%}
+{%- capture structured_data -%}
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": {{ publisher_id | jsonify }},
+      "name": {{ site.title | jsonify }},
+      "url": {{ home_url | jsonify }},
+      "logo": {{ '/assets/img/logo/arrrmada-emblem-light.svg' | absolute_url | jsonify }},
+      "sameAs": {{ site.repo | jsonify }}
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ website_id | jsonify }},
+      "url": {{ home_url | jsonify }},
+      "name": {{ site.title | jsonify }},
+      "description": {{ site.description | jsonify }},
+      "inLanguage": "en",
+      "publisher": { "@id": {{ publisher_id | jsonify }} },
+      "image": { "@id": {{ social_image | jsonify }} },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": {{ search_template | jsonify }}
+        },
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": {{ social_image | jsonify }},
+      "url": {{ social_image | jsonify }},
+      "contentUrl": {{ social_image | jsonify }},
+      "width": {{ site.social_image.width | jsonify }},
+      "height": {{ site.social_image.height | jsonify }},
+      "caption": {{ site.social_image.alt | jsonify }}
+    },
+    {
+      "@type": "{% if page.url == '/' %}CollectionPage{% else %}WebPage{% endif %}",
+      "@id": {{ canonical_url | append: '#webpage' | jsonify }},
+      "url": {{ canonical_url | jsonify }},
+      "name": {{ page.title | jsonify }},
+      "description": {{ description | jsonify }},
+      "inLanguage": "en",
+      "isPartOf": { "@id": {{ website_id | jsonify }} },
+      "image": { "@id": {{ social_image | jsonify }} },
+      {% if page.url == '/' %}
+      "mainEntity": {% include merchant-list.json %}
+      {% else %}
+      {% if page.article_type %}
+      "mainEntity": {
+        "@type": {{ page.article_type | jsonify }},
+        "headline": {{ page.title | jsonify }},
+        "url": {{ canonical_url | jsonify }},
+        "description": {{ description | jsonify }},
+        "inLanguage": "en",
+        "author": { "@id": {{ publisher_id | jsonify }} },
+        "publisher": { "@id": {{ publisher_id | jsonify }} }
+      },
+      {% endif %}
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": {{ site.title | jsonify }}, "item": {{ home_url | jsonify }} },
+          { "@type": "ListItem", "position": 2, "name": {{ page.title | jsonify }}, "item": {{ canonical_url | jsonify }} }
+        ]
+      }
+      {% endif %}
+    }
+  ]
+}
+{%- endcapture -%}
+{%- comment -%}Merchant text can contain an HTML closing script tag even after JSON encoding.{%- endcomment -%}
+<script type="application/ld+json">{{ structured_data | replace: '<', '\u003c' }}</script>

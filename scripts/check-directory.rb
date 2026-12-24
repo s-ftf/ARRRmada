@@ -32,6 +32,63 @@ def read_labels(path)
   rows
 end
 
+def check_metadata(cards, merchants, image)
+  require "rexml/document"
+  @file = "_site#{image.fetch('path')}"
+  dimensions = File.binread(@file, 8, 16).unpack("NN")
+  check(dimensions == image.values_at("width", "height"), "check the social image dimensions in _config.yml")
+
+  urls = []
+  directory_images = []
+  Dir["_site/*.html"].each do |path|
+    @file = path
+    html = File.read(path)
+    meta = html.scan(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/).to_h
+    meta.transform_values! { |value| CGI.unescapeHTML(value) }
+    check(text?(meta["description"]) && meta["description"] == meta["og:description"] &&
+          meta["description"] == meta["twitter:description"], "check the page and sharing descriptions")
+    check(meta["og:image"]&.end_with?(image["path"]) && meta["twitter:image"] == meta["og:image"] &&
+          meta["og:image:alt"] == image["alt"] && meta["twitter:image:alt"] == image["alt"], "check the sharing image")
+    check(meta["robots"] == "noindex", "exclude the error page from search") if path == "_site/404.html"
+    next if meta["robots"] == "noindex"
+
+    url = CGI.unescapeHTML(html[/<link rel="canonical" href="([^"]+)">/, 1].to_s)
+    check(url == meta["og:url"] && url.match?(%r{\Ahttps?://[^?#]+\z}), "check the canonical URL")
+    urls << url
+    data = html[/<script type="application\/ld\+json">(.*?)<\/script>/m, 1]
+    check(text?(data) && !data.include?("<"), "missing or unsafe JSON-LD")
+    graph = JSON.parse(data).fetch("@graph")
+    page = graph.find { |node| node["@id"] == "#{url}#webpage" }
+    check(page && page["url"] == url && page["description"] == meta["description"] &&
+          page.dig("image", "@id") == meta["og:image"], "check the page JSON-LD")
+    next unless path == "_site/index.html"
+
+    directory_images << meta["og:image"]
+    list = page.fetch("mainEntity")
+    items = list.fetch("itemListElement")
+    check(list["numberOfItems"] == cards.size && items.size == cards.size, "check the structured merchant count")
+    cards.each_with_index do |id, index|
+      entry = items[index]
+      item = entry.fetch("item")
+      record = merchants.fetch(id)
+      directory_images << item.fetch("image")
+      check(entry["position"] == index + 1 && entry["url"] == "#{url}##{id}" && item["@id"] == entry["url"] &&
+            item["name"] == record["name"] && item["url"] == record["url"] &&
+            URI::DEFAULT_PARSER.unescape(item["image"]) == "#{url}assets/img/merchants/#{record['image']}" &&
+            item["description"] == record["description"].strip &&
+            item.dig("acceptedPaymentMethod", "description") == record["payment"]&.strip, "check JSON-LD for #{id}")
+    end
+  end
+
+  @file = "_site/sitemap.xml"
+  sitemap = REXML::Document.new(File.read(@file))
+  locations = sitemap.root.elements.to_a("url/loc").map(&:text)
+  check(locations.sort == urls.uniq.sort && urls.uniq == urls, "list each canonical page exactly once in the sitemap")
+  images = sitemap.root.elements.to_a("url/image:image/image:loc").map(&:text)
+  check(images.size == [directory_images.size, 1000].min && (images - directory_images).empty?,
+        "check directory images in the sitemap")
+end
+
 categories = read_labels("_data/categories.yml")
 category_ids = categories.map do |category|
   slug = category["id"]
@@ -116,6 +173,21 @@ check(!merchants.empty?, "merchant directory is empty")
 covers = display.fetch("cover")
 check(covers.uniq == covers && (covers - merchants.keys).empty?, "check the IDs in cover")
 
+@file = "_data/buttons.yml"
+groups = YAML.safe_load_file(@file)
+check(groups.map { |group| group["title"] } == %w[Payments Donations], "keep the Payments and Donations groups")
+button_files = Dir["button/*.svg"].map { |path| File.basename(path) }
+designs = groups.flat_map do |group|
+  labels = group.fetch("designs")
+  check(labels.is_a?(Hash) && labels.values.all? { |name| text?(name) }, "each button needs a name")
+  check(labels.values.map { |name| name.strip.downcase }.uniq.size == labels.size, "duplicate design name")
+  labels.keys.each do |file|
+    check(file.match?(/\A[\w-]+\.svg\z/) && button_files.include?(file), "missing or invalid button SVG #{file}")
+    check(file.start_with?("donate-") == (group["title"] == "Donations"), "check the group for #{file}")
+  end
+end
+check(!designs.empty?, "keep at least one button in the generator")
+
 if ARGV.include?("--built")
   @file = "_site"
   entries = JSON.parse(File.read("_site/merchants.json"))
@@ -125,10 +197,15 @@ if ARGV.include?("--built")
   check(JSON.parse(File.read("_site/categories.json")) == categories, "category export mismatch")
   snapshot = JSON.parse(File.read("_site/maintenance.json"))
   check(snapshot["revision"].match?(/\A(local|[a-f0-9]{40})\z/) && snapshot["merchants"] == entries &&
-        snapshot["categories"] == categories && snapshot["tags"] == tags && snapshot["cover"] == covers,
+        snapshot["categories"] == categories && snapshot["tags"] == tags && snapshot["cover"] == covers &&
+        snapshot["buttons"] == groups && snapshot["buttonFiles"] == button_files.sort,
         "maintenance snapshot mismatch")
+  generator = File.read("_site/donation_buttons.html")
+  check(generator.scan(/name="design" value="([^"]+)"/).flatten == designs &&
+        generator.scan(/name="design" value="[^"]+"\s+checked/).length == 1, "check gallery order and default button")
   maintenance = File.read("_site/maintenance.html")
-  actions = %w[add-category edit-category remove-category add-tag edit-tag remove-tag edit-merchant remove-merchant]
+  actions = %w[add-category edit-category remove-category add-tag edit-tag remove-tag edit-merchant remove-merchant
+               add-button remove-button]
   check(maintenance.scan(/data-action="([^"]+)"/).flatten == actions, "check the maintenance action list")
   page = File.read("_site/index.html")
   buttons = page.scan(/<button type="button" class="category" data-category="([^"]+)"/).flatten
@@ -194,5 +271,6 @@ if ARGV.include?("--built")
     check(setup_prompt.include?(key), "missing #{key} in the transfer setup prompt")
   end
   check(setup_prompt.include?("/.github/workflows/deploy-worker.yml"), "link the deployment workflow in the setup prompt")
+  check_metadata(cards, merchants, config.fetch("social_image"))
 end
 puts "Checked #{merchants.size} merchants, their images, #{tags.size} tags and #{categories.size} categories."

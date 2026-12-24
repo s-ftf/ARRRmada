@@ -1,7 +1,8 @@
 ---
 layout: page
-title: Review a merchant listing
-description: Review a listing against the ARRRmada guidelines and decide whether to approve it, request changes or decline it on GitHub.
+title: Review a Pirate Chain merchant listing
+article_type: Article
+description: Check a merchant’s website, ARRR payment instructions and listing details against the ARRRmada guidelines before deciding on the GitHub pull request.
 style: review
 script: review
 ---
@@ -29,8 +30,8 @@ script: review
   <article class="review-guide">
     <section id="submission">
       <h2><span>Step 1</span> Merchant submission</h2>
-      <p>Submitting the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> automatically opens a GitHub pull request (PR).</p>
-      <div class="prompt-box" id="pr-picker" hidden>
+      <p>Submitting the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> automatically opens a GitHub pull request (PR). <a href="{{ '/assets/img/site/listing-pull-request.png' | relative_url }}" target="_blank" rel="noopener noreferrer">See an example PR ↗</a></p>
+      <div class="prompt-box" id="pr-picker" data-nosnippet hidden>
         <form id="pr-form">
           <label for="pr-reference">Pull request number or URL</label>
           <div class="pr-lookup">
@@ -94,7 +95,7 @@ script: review
 
         <h4>Listing details</h4>
         <p>Check that the submitted listing matches the website content.</p>
-        <div id="proposal-preview" data-tags="{{ site.data.tags | jsonify | escape }}" data-categories="{{ site.data.categories | jsonify | escape }}" hidden>
+        <div id="proposal-preview" data-tags="{{ site.data.tags | jsonify | escape }}" data-categories="{{ site.data.categories | jsonify | escape }}" data-nosnippet hidden>
           <strong id="proposed-name"></strong>
           <dl>
             <dt>Description</dt><dd id="proposed-description"></dd>
@@ -106,7 +107,7 @@ script: review
         </div>
       </div>
 
-      <div class="prompt-box" id="prompt" tabindex="-1" data-repo="{{ site.repo | escape }}">
+      <div class="prompt-box" id="prompt" tabindex="-1" data-repo="{{ site.repo | escape }}" data-nosnippet>
         <h3>AI review prompt</h3>
         <p><span id="prompt-load" hidden><button type="button" class="load-reference">Load a PR</button> to fill in the prompt. </span>Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
         <noscript>Copy the template below and replace the bracketed lines with the PR link and complete proposed merchant JSON.</noscript>

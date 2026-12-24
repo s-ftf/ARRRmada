@@ -1,6 +1,7 @@
 ---
 layout: page
-title: Where to spend ARRR
+title: Where to spend ARRR – Pirate Chain merchant directory
+social_title: Pirate Chain Merchant Directory
 nav_title: Directory
 nav_icon: home
 nav_order: 1
@@ -62,8 +63,8 @@ script: index
       <button type="button" id="clear-search" hidden></button>
     </div>
     <div class="merchants" id="merchants-section">
-      {% for entry in site.data.merchants %}
-        {% assign merchant = entry[1] %}
+      {% assign merchants = site.data.merchants | where_exp: 'merchant', 'merchant.id' | sort_natural: 'name' %}
+      {% for merchant in merchants %}
         {% include merchant.html %}
       {% endfor %}
     </div>
@@ -93,7 +94,7 @@ script: index
     </section>
     <p id="detail-submitted" hidden>Submitted on <time></time></p>
     <div class="detail-actions">
-      <a class="button" id="detail-visit" target="_blank" rel="noopener noreferrer">Visit merchant ↗</a>
+      <a class="button" id="detail-visit" target="_blank" rel="ugc noopener noreferrer">Visit merchant ↗</a>
       <a class="button secondary" id="detail-edit" href="{{ '/listing_tool.html' | relative_url }}">Suggest an edit</a>
     </div>
     <div class="detail-actions">

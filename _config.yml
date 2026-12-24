@@ -1,5 +1,10 @@
 title: ARRRmada
-description: Discover shops, artists and services that accept Pirate Chain (ARRR).
+description: Find shops, artists and services that accept Pirate Chain (ARRR). Search by merchant, product or category and see how to pay with ARRR.
+social_image:
+  path: /assets/img/site/arrrmada-social.png
+  width: 1734
+  height: 907
+  alt: ARRRmada — Pirate Chain Merchant Directory, with a gold compass and anchor on a dark nautical chart.
 url: https://s-ftf.github.io
 baseurl: /ARRRmada
 repo: https://github.com/s-ftf/ARRRmada
@@ -9,6 +14,9 @@ submission_url: "https://arrrmada-submit.sftf-echo.workers.dev/api/submit"
 turnstile_site_key: "0x4AAAAAAG9d001vTDLISAI6"
 exclude:
   - README.md
+  - button/README.md
+  - CREDITS.md
+  - examples
   - GATEWAYS.md
   - LICENSE
   - Gemfile

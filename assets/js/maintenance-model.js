@@ -1,7 +1,10 @@
 // The editor previews the same ordered operations the Worker applies to a fresh
 // snapshot. Only the Worker decides which repository files can change.
+import { ArtworkError, buttonSvg } from './button-art.js';
+
 export class PlanError extends Error {}
 export const merchantLimits = {name: 35, url: 500, description: 320, payment: 160};
+export const buttonNameLimit = 40;
 
 function check(valid, message) {
   if (!valid) throw new PlanError(message);
@@ -36,9 +39,13 @@ function optional(row, field, value) {
 
 const reservedCategoryId = /^(yes|no|true|false|on|off|null|n|y)$/;
 
+function slug(name) {
+  return name.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
 export function suggestCategoryId({categories}, name) {
-  let base = name.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'new-category';
+  let base = slug(name) || 'new-category';
   if (/^\d/.test(base) || reservedCategoryId.test(base)) base = 'category-' + base;
   let id = base.slice(0, 60).replace(/-$/, '');
   for (let i = 2; categories.some(c => c.id === id); i++) {
@@ -201,9 +208,38 @@ function merchantAction(data, a) {
     changed.map(key => ({cover: 'image fit', url: 'URL'})[key] || key).join(', ');
 }
 
+export function buttonRows(data) {
+  return data.buttons.flatMap(group => Object.entries(group.designs).map(([id, name]) =>
+    ({id, name, group: group.title})));
+}
+
+function buttonAction(data, a, artwork) {
+  const rows = buttonRows(data);
+  if (a.type === 'remove-button') {
+    const row = get(rows, a.id, 'payment or donation button');
+    check(rows.length > 1, 'Keep at least one design in the button generator.');
+    delete data.buttons.find(group => group.title === row.group).designs[row.id];
+    artwork.delete(row.id);
+    return 'Remove ' + row.name + ' from ' + row.group + ' (' + row.id + ')';
+  }
+  const group = data.buttons.find(group => group.title === a.group);
+  check(group && ['Payments', 'Donations'].includes(group.title), 'Choose Payments or Donations.');
+  const name = text(a.name, buttonNameLimit, 'button name');
+  check(!Object.values(group.designs).some(other => other.toLowerCase() === name.toLowerCase()),
+    'That button name is already in ' + group.title + '.');
+  // Reserve inactive artwork too. Removing a gallery entry never breaks its download URL.
+  const base = (a.group === 'Donations' ? 'donate-' : 'pay-') + (slug(name) || 'button');
+  let id = base + '.svg';
+  for (let i = 2; data.buttonFiles.includes(id) || artwork.has(id); i++) id = base + '-' + i + '.svg';
+  artwork.set(id, buttonSvg(a.artwork, id, name));
+  group.designs[id] = name;
+  return 'Add ' + name + ' to ' + group.title + ' (' + id + ')';
+}
+
 export function plan(source, actions) {
   check(Array.isArray(actions), 'Expected an action list.');
   const directory = structuredClone(source);
+  const artwork = new Map();
   const steps = actions.map((a, i) => {
     try {
       check(a && typeof a.type === 'string', 'Choose an action.');
@@ -212,17 +248,18 @@ export function plan(source, actions) {
       if (/^(add|edit|remove)-category$/.test(a.type)) summary = categoryAction(directory, a);
       else if (/^(add|edit|remove)-tag$/.test(a.type)) summary = tagAction(directory, a);
       else if (/^(edit|remove)-merchant$/.test(a.type)) summary = merchantAction(directory, a);
+      else if (/^(add|remove)-button$/.test(a.type)) summary = buttonAction(directory, a, artwork);
       else throw new PlanError('Unknown action.');
       return {summary, note};
     } catch (error) {
-      if (error instanceof PlanError) throw new PlanError('Action ' + (i + 1) + ' — ' + error.message);
+      if (error instanceof PlanError || error instanceof ArtworkError) throw new PlanError('Action ' + (i + 1) + ' — ' + error.message);
       throw error;
     }
   });
   // Keep regular tags in display order with General last in each category.
   const order = new Map(directory.categories.map((c, i) => [c.id, i]));
   directory.tags.sort((a, b) => order.get(a.category) - order.get(b.category) || Number(!!a.general) - Number(!!b.general));
-  const changed = ['categories', 'tags', 'cover', 'merchants'].filter(key =>
+  const changed = ['categories', 'tags', 'cover', 'merchants', 'buttons'].filter(key =>
     JSON.stringify(directory[key]) !== JSON.stringify(source[key]));
-  return {directory, steps, changed};
+  return {directory, steps, changed, artwork};
 }

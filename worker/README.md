@@ -1,13 +1,17 @@
-# Merchant submissions and directory maintenance
+# Merchant submissions and ARRRmada Maintenance
 
-For a new fork or a change of owner, use [Transfer ARRRmada](https://s-ftf.github.io/ARRRmada/transfer.html) to generate examples for your own repository, site and Worker. The settings below describe the current demo.
+## Migrating the site to a fork
+
+Follow the [transfer guide](https://s-ftf.github.io/ARRRmada/transfer.html) for setup and verification. Its [configuration script](../assets/js/transfer.js) personalizes the [setup prompt](../_includes/transfer-prompt.txt) and examples for your fork.
+
+## How submissions work
 
 The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudflare Worker, `arrrmada-submit`, for both forms.
 
 | Form | Worker endpoint | Who can submit |
 | --- | --- | --- |
 | [List your business](https://s-ftf.github.io/ARRRmada/listing_tool.html) | `POST /api/submit` | Anyone who completes Turnstile verification |
-| [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) | `POST /api/submit/maintenance` | GitHub users with repository write access who complete Turnstile verification |
+| [ARRRmada Maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html) | `POST /api/submit/maintenance` | GitHub users with repository write access who complete Turnstile verification |
 
 The Worker validates the proposal against the directory and opens a pull request on a new branch. Maintainers review and merge on GitHub. GitHub Actions deploys the Worker with a separate credential scoped to this Worker. The demo uses no Cloudflare GitHub App or Cloudflare-managed builds.
 
@@ -36,7 +40,7 @@ Review changes to the workflow, Worker code, Wrangler configuration and [shared 
 
 1. [Register a dedicated GitHub OAuth app](https://github.com/settings/applications/new). Use **ARRRmada maintenance** as its name, `https://s-ftf.github.io/ARRRmada/` as its homepage and exactly `https://s-ftf.github.io/ARRRmada/maintenance.html` as the authorization callback URL. Leave device flow off.
 2. Copy the client ID and generate a client secret. Save them in **arrrmada-submit → Settings → Variables and Secrets** as `MAINTENANCE_CLIENT_ID` and `MAINTENANCE_CLIENT_SECRET` using **Secret** for both. Deploy. No additional GitHub Actions write permissions are needed.
-3. Open [Directory maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html). Propose a small change, check the action list, complete Turnstile and sign in. Confirm the PR lists the verified GitHub login and the intended files. Close a test PR without merging it.
+3. Open [ARRRmada Maintenance](https://s-ftf.github.io/ARRRmada/maintenance.html). Propose a small change, check the action list, complete Turnstile and sign in. Confirm the PR lists the verified GitHub login and the intended files. Close a test PR without merging it.
 
 The form temporarily saves the proposal, Turnstile token and a random verifier in this tab for [GitHub OAuth with PKCE](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps). It requests [no additional scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps). On return, the Worker verifies Turnstile before exchanging the sign-in code. It uses the resulting token only for GitHub identity, then checks [repository permissions](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user) with its own token. Only accounts with write, maintain or admin access may submit.
 

@@ -1,6 +1,7 @@
 ---
 layout: page
-title: Transfer ARRRmada
+title: Fork or transfer the merchant directory
+article_type: TechArticle
 description: Set up an independent ARRRmada fork or transfer ownership, publish on GitHub Pages and connect Cloudflare Turnstile, Workers and GitHub sign-in.
 style: review
 script: transfer
@@ -35,7 +36,7 @@ script: transfer
   </nav>
 
   <article class="review-guide">
-    <div class="prompt-box" id="prompt">
+    <div class="prompt-box" id="prompt" data-nosnippet>
       <h2>AI setup prompt</h2>
       <p>Copy this into an assistant that can read the web and your repository. It will ask whether to work through the setup with your tools or walk you through each screen. Keep passwords, keys and tokens out of the chat.</p>
       {% capture template %}{% include transfer-prompt.txt %}{% endcapture %}

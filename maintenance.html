@@ -1,17 +1,17 @@
 ---
 layout: page
-title: Directory maintenance
+title: ARRRmada Maintenance
 nav_title: For maintainers
 nav_icon: wrench
 nav_order: 4
-description: Propose category, tag and merchant changes together for review on GitHub.
+description: Manage Pirate Chain merchants, categories, tags and ARRR payment or donation buttons. Submit your changes together in a GitHub pull request.
 style: maintenance
 ---
 <section class="wrap maintenance" data-endpoint="{{ site.submission_url | escape }}"
          data-sitekey="{{ site.turnstile_site_key | escape }}" data-repo="{{ site.repo | escape }}">
   <header class="intro">
-    <h1>Directory maintenance</h1>
-    <p>Complete the form below to submit a pull request for changes to categories, tags, or merchant listings.</p>
+    <h1>ARRRmada Maintenance</h1>
+    <p>Choose changes to merchants, categories, tags or payment buttons. Review them together and create a GitHub pull request.</p>
   </header>
   <noscript>Enable JavaScript to build a maintenance proposal.</noscript>
   <p id="status" role="status" tabindex="-1">Loading the directory…</p>
@@ -22,7 +22,7 @@ style: maintenance
         <button type="button" id="cancel" class="text-button" hidden>Cancel</button>
       </div>
       <div id="choices">
-        {% assign groups = "category,tag,merchant" | split: "," %}
+        {% assign groups = "category,tag,merchant,button" | split: "," %}
         {% for group in groups %}
           <div class="group">
             <h3>
@@ -32,6 +32,9 @@ style: maintenance
               {% elsif group == 'tag' %}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12Z"/><circle cx="8" cy="8" r="1.5"/></svg>
                 Tags
+              {% elsif group == 'button' %}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h5"/></svg>
+                Payment buttons
               {% else %}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6a3.4 3.4 0 0 1-6.7 0 3.3 3.3 0 0 1-6.6 0A3.4 3.4 0 0 1 2 9ZM9 21v-6h6v6"/></svg>
                 Merchants
@@ -39,13 +42,17 @@ style: maintenance
               <span id="{{ group }}-count"></span>
             </h3>
             <div class="tools">
+              {% assign label = group %}
+              {% if group == 'button' %}{% assign label = 'payment button' %}{% endif %}
               {% if group == 'merchant' %}
                 <a href="{{ '/listing_tool.html' | relative_url }}" aria-label="Add merchant">Add</a>
               {% else %}
-                <button data-action="add-{{ group }}" aria-label="Add {{ group }}">Add</button>
+                <button data-action="add-{{ group }}" aria-label="Add {{ label }}">Add</button>
               {% endif %}
-              <button data-action="edit-{{ group }}" aria-label="Edit {{ group }}">Edit</button>
-              <button data-action="remove-{{ group }}" aria-label="Remove {{ group }}">Remove</button>
+              {% unless group == 'button' %}
+                <button data-action="edit-{{ group }}" aria-label="Edit {{ label }}">Edit</button>
+              {% endunless %}
+              <button data-action="remove-{{ group }}" aria-label="Remove {{ label }}">Remove</button>
             </div>
           </div>
         {% endfor %}
@@ -88,6 +95,7 @@ style: maintenance
       Review a merchant listing
     </a>
     <a href="{{ site.repo }}/pulls">Open pull requests ↗</a>
+    <a href="{{ '/transfer.html' | relative_url }}">Fork or transfer the directory</a>
   </p>
 </section>
 <script type="module" src="{{ '/assets/js/maintenance.js' | relative_url }}"></script>

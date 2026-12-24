@@ -6,6 +6,7 @@ on:
       - 'worker/*.mjs'
       - 'worker/wrangler.jsonc'
       - 'assets/js/maintenance-model.js'
+      - 'assets/js/button-art.js'
       - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
 

@@ -1,0 +1,33 @@
+{%- assign merchants = site.data.merchants | where_exp: 'merchant', 'merchant.id' | sort_natural: 'name' -%}
+{
+  "@type": "ItemList",
+  "@id": {{ home_url | append: '#merchants-section' | jsonify }},
+  "name": {{ page.social_title | default: page.title | jsonify }},
+  "numberOfItems": {{ merchants.size }},
+  "itemListElement": [
+    {%- for merchant in merchants %}
+    {%- assign listing_url = home_url | append: '#' | append: merchant.id -%}
+    {%- assign tag = site.data.tags | where: 'id', merchant.tags.first | first -%}
+    {%- assign category = site.data.categories | where: 'id', tag.category | first %}
+    {
+      "@type": "ListItem",
+      "position": {{ forloop.index }},
+      "url": {{ listing_url | jsonify }},
+      "item": {
+        "@type": "Organization",
+        "@id": {{ listing_url | jsonify }},
+        "name": {{ merchant.name | jsonify }},
+        "description": {{ merchant.description | strip | jsonify }},
+        "url": {{ merchant.url | jsonify }},
+        "image": {{ '/assets/img/merchants/' | append: merchant.image | absolute_url | jsonify }},
+        "keywords": [{{ category.name | jsonify }}, {% if tag.general %}"General"{% else %}{{ tag.name | jsonify }}{% endif %}],
+        "acceptedPaymentMethod": {
+          "@type": "PaymentMethod",
+          "name": "Pirate Chain (ARRR)"{% if merchant.payment %},
+          "description": {{ merchant.payment | strip | jsonify }}{% endif %}
+        }
+      }
+    }{% unless forloop.last %},{% endunless %}
+    {%- endfor %}
+  ]
+}

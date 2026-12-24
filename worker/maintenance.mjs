@@ -55,19 +55,40 @@ function labels(source, before, after) {
   return header + rows.join('\n') + '\n';
 }
 
-async function filesFor(api, source, {directory, changed}) {
+function buttonCatalog(original, groups, artwork) {
+  // Keep the existing order and spelling. Only new names need YAML quoting.
+  const lines = new Map([...original.matchAll(/^    ([\w-]+\.svg): .+$/gm)].map(([line, id]) => [id, line]));
+  return groups.map(({title, designs}) => {
+    const entries = Object.entries(designs).map(([id, name]) => {
+      if (artwork.has(id)) return '    ' + id + ': ' + JSON.stringify(name);
+      if (!lines.has(id)) throw new Error('Unexpected button catalog format');
+      return lines.get(id);
+    });
+    return '- title: ' + title + '\n  designs:' + (entries.length ? '\n' + entries.join('\n') : ' {}') + '\n';
+  }).join('');
+}
+
+async function filesFor(api, source, {directory, changed, artwork}) {
   const tree = [];
   const images = [];
   function put(path, content) {
     const blob = content === null ? {sha: null} : {content};
     tree.push({path, type: 'blob', mode: '100644', ...blob});
   }
-  for (const key of ['categories', 'tags', 'cover']) {
+  for (const key of ['categories', 'tags', 'cover', 'buttons']) {
     if (!changed.includes(key)) continue;
     const path = '_data/' + (key === 'cover' ? 'browse' : key) + '.yml';
     const file = await api('/contents/' + path + '?ref=' + source.revision);
     const original = Buffer.from(file.content, 'base64').toString();
-    if (key === 'cover') {
+    if (key === 'buttons') {
+      put(path, buttonCatalog(original, directory.buttons, artwork));
+      for (const [id, svg] of artwork) {
+        if (!/^(pay|donate)-[a-z0-9-]+\.svg$/.test(id) || source.buttonFiles.includes(id)) {
+          throw new SubmissionError('Invalid button filename.');
+        }
+        put('button/' + id, svg);
+      }
+    } else if (key === 'cover') {
       if (!/^cover: \[.*\]$/m.test(original)) throw new Error('Unexpected browse file format');
       put(path, original.replace(/^cover: \[.*\]$/m, 'cover: ' + JSON.stringify(directory.cover)));
     } else {
@@ -106,15 +127,22 @@ function review(login, steps, tree) {
   // Render user content as text even if it contains mentions or Markdown.
   const literal = value => value.replace(/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/g,
     ch => '&#' + ch.charCodeAt(0) + ';');
+  const checks = ['- [ ] Review the proposed actions, including any replacements and removals.'];
+  if (tree.some(file => file.path.startsWith('_data/merchants/'))) {
+    checks.push('- [ ] Independently verify changes to merchant websites and payment instructions.');
+  }
+  if (tree.some(file => ['_data/categories.yml', '_data/tags.yml'].includes(file.path))) {
+    checks.push('- [ ] Check for overlapping category or tag changes in other proposals.');
+  }
+  if (tree.some(file => file.path === '_data/buttons.yml')) {
+    checks.push('- [ ] Check the payment and donation gallery, including the artwork and labels of new designs.');
+  }
   const body = [
-    'Directory maintenance proposed by [**' + login + '**](https://github.com/' + login + ').',
+    'ARRRmada Maintenance proposed by [**' + login + '**](https://github.com/' + login + ').',
     'GitHub write access verified at submission. ' + tree.length + ' file(s) affected.', '',
     ...steps.map(({summary, note}, i) => (i + 1) + '. ' + literal(summary) +
       (note ? '\n   > ' + literal(note).replaceAll('\n', '  \n   > ') : '')),
-    '', '### Review before merging',
-    '- [ ] Review the proposed actions, including any replacements and removals.',
-    '- [ ] Independently verify changes to merchant websites and payment instructions.',
-    '- [ ] Check for overlapping category or tag changes in other proposals.'
+    '', '### Review before merging', ...checks
   ].join('\n');
   if (body.length > 65000) throw new SubmissionError('Shorten the notes or split the proposal into smaller batches.');
   return body;
@@ -150,7 +178,7 @@ export async function maintenance(env, input, redirect) {
   if (!result.changed.length) throw new SubmissionError('There are no changes to submit.');
   const tree = await filesFor(api, source, result);
   const body = review(login, result.steps, tree);
-  const title = 'Directory maintenance · ' + actions.length + (actions.length === 1 ? ' action' : ' actions') + ' by ' + login;
+  const title = 'ARRRmada Maintenance · ' + actions.length + (actions.length === 1 ? ' action' : ' actions') + ' by ' + login;
   const number = await openProposal(api, env, {branch, parent, tree, title, body});
   return {number};
 }
