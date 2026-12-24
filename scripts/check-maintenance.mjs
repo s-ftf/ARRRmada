@@ -62,6 +62,15 @@ test('all eight actions share one ordered preview without changing the input', (
   assert.throws(() => plan(source, changes.slice(1)), /Action 1/);
 });
 
+test('merchant edits allow 320 characters for descriptions and 160 for payment instructions', () => {
+  const edit = changes => plan(source, [{type: 'edit-merchant', id: 'ABCD1234', changes}]);
+  for (const [field, limit] of [['description', 320], ['payment', 160]]) {
+    const value = 'a'.repeat(limit);
+    assert.equal(edit({[field]: value}).directory.merchants[0][field], value);
+    assert.throws(() => edit({[field]: value + 'a'}), PlanError);
+  }
+});
+
 test('category IDs have usable defaults and avoid reserved or previously proposed IDs', () => {
   assert.equal(suggestCategoryId(source, ''), 'new-category');
   assert.equal(suggestCategoryId(source, 'Cafés & Tea'), 'cafes-tea');

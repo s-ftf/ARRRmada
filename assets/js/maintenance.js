@@ -1,4 +1,4 @@
-import { plan, suggestCategoryId, nextTagId, maxTagId } from './maintenance-model.js';
+import { plan, suggestCategoryId, nextTagId, maxTagId, merchantLimits } from './maintenance-model.js';
 import { resize } from './merchant-image.js';
 import { renderTurnstile } from './turnstile.js';
 
@@ -172,10 +172,10 @@ function merchantFields(data, a, row) {
     hint('This removes the listing and any cropping preference. Its image file stays in the repository.');
     return;
   }
-  input('Merchant name', 'name', m.name, 35);
-  input('Website', 'url', m.url, 500, 'url');
-  input('Description', 'description', m.description.trim(), 160, 'textarea');
-  input('ARRR payment instructions', 'payment', m.payment || '', 160, 'textarea', false);
+  input('Merchant name', 'name', m.name, merchantLimits.name);
+  input('Website', 'url', m.url, merchantLimits.url, 'url');
+  input('Description', 'description', m.description.trim(), merchantLimits.description, 'textarea');
+  input('ARRR payment instructions', 'payment', m.payment || '', merchantLimits.payment, 'textarea', false);
   const categories = new Map(data.categories.map(item => [item.id, item.name]));
   select('Category and subcategory', 'tags', data.tags.map(tag => ({
     id: tag.id, name: categories.get(tag.category) + ' › ' + (tag.general ? 'General' : tag.name)

@@ -198,16 +198,14 @@
     el('proposed-tags').textContent = record.tags.map(id => tagNames.get(id) || 'Unknown tag ' + id).join(', ');
     el('proposed-date-label').hidden = el('proposed-date').hidden = !record.submitted_on;
     el('proposed-date').textContent = record.submitted_on || '';
-    // Show the actual destination without fetching any merchant-controlled resources.
+    // Keep submitted URLs inert so a click cannot open them on the reviewer's host.
     const website = el('proposed-url');
-    website.removeAttribute('href');
-    website.textContent = record.url;
-    if (URL.canParse(record.url)) {
-      const url = new URL(record.url);
-      if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) {
-        website.href = website.textContent = url.href;
-        el('review-domain').textContent = url.hostname;
-      }
+    const url = URL.canParse(record.url) ? new URL(record.url) : null;
+    if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) {
+      website.textContent = url.href;
+      el('review-domain').textContent = url.hostname;
+    } else {
+      website.textContent = 'Do not visit this address. Request a public HTTP or HTTPS URL without credentials.';
     }
     el('proposed-image').hidden = !image;
     if (image) el('proposed-image').href = image;

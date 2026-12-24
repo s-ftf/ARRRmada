@@ -6,6 +6,10 @@
     <div class="art{% if site.data.browse.cover contains merchant.id %} cover{% endif %}">
       <img src="{{ '/assets/img/merchants/' | append: merchant.image | relative_url | escape }}" alt="" loading="lazy" decoding="async">
     </div>
+    <div class="tag-row">
+      <button type="button" class="tag" data-category="{{ category.id }}" aria-pressed="false" disabled>{{ category.name | escape }}</button>
+      <button type="button" class="tag" data-tag="{{ tag.id }}" aria-pressed="false" disabled>{% if tag.general %}General{% else %}{{ tag.name | escape }}{% endif %}</button>
+    </div>
     <h3>
       <button type="button" class="visit interactive" aria-haspopup="dialog" aria-controls="details">
         <span>{{ merchant.name | escape }}</span>
@@ -13,7 +17,7 @@
           <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.5" fill="none"/>
         </svg>
       </button>
-      <noscript>{{ merchant.name | escape }}</noscript>
+      <noscript><span title="{{ merchant.name | escape }}">{{ merchant.name | escape }}</span></noscript>
     </h3>
   </div>
   <p class="summary">{{ merchant.description | strip | escape }}</p>
@@ -25,8 +29,4 @@
       {% include merchant-notice.html %}
     </details>
   </noscript>
-  <div class="tag-row">
-    <button type="button" class="tag" data-category="{{ category.id }}" aria-pressed="false" disabled>{{ category.name | escape }}</button>
-    <button type="button" class="tag" data-tag="{{ tag.id }}" aria-pressed="false" disabled>{% if tag.general %}General{% else %}{{ tag.name | escape }}{% endif %}</button>
-  </div>
 </article>

@@ -62,7 +62,8 @@ script: review
         <p id="manual-load" hidden><button type="button" class="load-reference">Load a PR</button> to view the submitted listing and file changes.</p>
 
         <h4>Protect your machine</h4>
-        <p>Connect to a trusted VPN before you start. Use an up-to-date browser in a sandbox or disposable virtual machine, with no saved logins or wallet extensions.</p>
+        <p>Open submitted sites only in a disposable virtual machine (VM) or an isolated remote browser. Use a fresh session with no saved logins, wallet extensions or access to local files and private networks.</p>
+        <p>A VPN is optional. Without one, a site you visit from a local VM may see your network’s public IP address.</p>
         <details class="prompt-box vm-setup">
           <summary id="vm-prompt-title">Disposable VM prompt</summary>
           {% capture vm_prompt %}{% include vm-prompt.txt %}{% endcapture %}
@@ -77,7 +78,7 @@ script: review
         <p>Run the <a id="prompt-link" href="#prompt">AI review prompt</a> with your preferred AI agent. Read the generated report and check the evidence it cites.</p>
 
         <h4>Visitor safety</h4>
-        <p>Check <bdi id="review-domain">the domain</bdi> and any redirects for lookalikes, phishing and malware before visiting.</p>
+        <p>Check <bdi id="review-domain">the domain</bdi> for lookalikes, phishing and malware before visiting. Look up only the public hostname. Searches may be shared, so leave out paths, tokens and personal details.</p>
         <ul class="review-list safety-tools">
           <li><a href="https://transparencyreport.google.com/safe-browsing/search" target="_blank" rel="noopener noreferrer">Google Safe Browsing ↗</a></li>
           <li><a href="https://www.virustotal.com/gui/home/search" target="_blank" rel="noopener noreferrer">VirusTotal ↗</a></li>
@@ -85,8 +86,8 @@ script: review
         </ul>
 
         <h4>Merchant site content</h4>
-        <p>If the safety checks raise no concerns, visit the site and compare its content with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>.</p>
-        <p id="proposed-site" hidden><a id="proposed-url" target="_blank" rel="noopener noreferrer nofollow"></a></p>
+        <p>If the checks raise no concerns, enter the public address in the isolated browser and compare the site with the <a href="{{ '/listing_guidelines.html' | relative_url }}">listing guidelines</a>. Stop on security warnings or unexpected redirects. Don’t sign in, download files or connect a wallet.</p>
+        <p id="proposed-site" hidden><bdi id="proposed-url" dir="ltr"></bdi></p>
 
         <h4>Pirate Chain listing</h4>
         <p>Confirm that the merchant’s public website says it accepts ARRR and explains how to pay at checkout.</p>

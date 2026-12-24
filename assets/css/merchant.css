@@ -1,7 +1,60 @@
-/* The directory and the submission previews share the same frames and type. */
+/* Shared by the directory and the listing form. */
+body { background-color: var(--merchant-surface); }
+.hero {
+  overflow: hidden;
+  background-color: var(--merchant-surface);
+  background-image:
+    linear-gradient(var(--merchant-surface), transparent 36px, transparent 80%, var(--merchant-surface)),
+    radial-gradient(ellipse 36% 130% at 73% 53%, #29261e80, transparent);
+}
+.hero .wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.chart {
+  grid-area: 1 / 2;
+  width: 110%;
+  aspect-ratio: 660 / 305;
+  background: url("../img/site/chart.svg") center / 100% auto no-repeat;
+  --fade-sides: linear-gradient(90deg, transparent, #000 14%, #000 87%, transparent);
+  mask-image: var(--fade-sides), linear-gradient(transparent, #000 10%, #000 91%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.intro { grid-area: 1 / 1; padding: clamp(48px, 4.2vw, 56px) 0; }
+.intro h1 { font-size: clamp(32px, 4.42vw, 62px); letter-spacing: -.055em; line-height: 1.1; font-weight: 540; }
+.intro h1 span { color: var(--gold); background: var(--sailboat-gold); background-clip: text; -webkit-text-fill-color: transparent; }
+.intro p { font-size: clamp(15px, 1.23vw, 17px); color: #bfc0b9; margin-top: 13px; text-wrap: balance; }
+@media (max-width: 930px) {
+  .intro p { line-height: 1.5; }
+}
+@media (max-width: 700px) {
+  .hero {
+    background-image:
+      linear-gradient(var(--merchant-surface), transparent 28px),
+      radial-gradient(ellipse 70% 65% at 50% 0%, #29261ec0, transparent);
+  }
+  .hero .wrap { display: block; }
+  .chart {
+    width: min(100%, 380px);
+    margin-inline: auto;
+    aspect-ratio: 2.8;
+    background-position: center 27%;
+    mask-image: var(--fade-sides), linear-gradient(transparent, #000 8%, #000 63%, transparent);
+  }
+  .intro { padding: 0 0 30px; text-align: center; }
+  .intro h1 { font-size: clamp(28px, 8.4vw, 40px); }
+  .intro p { max-width: 340px; margin: 10px auto 0; }
+}
+
+@media (forced-colors: active) {
+  .intro h1 span { -webkit-text-fill-color: currentColor; }
+}
+
 .merchant {
   container-type: inline-size;
-  background: #0c0e0d padding-box;
+  background: var(--merchant-surface) padding-box;
   border: 1px solid transparent;
   transition: border-color .18s;
   border-radius: 6px;
@@ -31,11 +84,20 @@
 .list .merchant-heading .art:not(.cover) img:not(.banner) { padding: 4%; }
 .merchant h3 {
   margin: 0;
-  padding: 14px 16px 10px;
+  padding: 10px 16px 14px;
   color: #fff;
   font-size: 18px;
   font-weight: 550;
   line-height: 1.3;
+}
+.merchant-heading h3 span {
+  min-width: 0;
+  height: 2lh;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .visit {
   display: flex;
@@ -52,7 +114,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin: 0 16px 14px;
+  margin: 14px 16px 0;
 }
 .tag {
   min-width: 0;
@@ -60,11 +122,11 @@
   line-height: 1.4;
   color: #cac9bd;
   padding: 5px 8px;
-  background: #292b27;
+  background: #2a2c2b;
   border-radius: 3px;
   text-align: center;
 }
-.tag:first-child { color: #e3cc8c; background: #2c281e; }
+.tag:first-child { color: #e3cc8c; background: #332e22; }
 @container (max-width: 328px) {
   .merchant h3 { font-size: 16px; padding-inline: 10px; }
   .tag-row { margin-inline: 10px; }
@@ -81,6 +143,7 @@
   background: #222423;
 }
 .detail-copy { padding: 24px; overflow-wrap: anywhere; }
+.detail-copy .tag-row { flex-wrap: wrap; margin: 0 0 12px; }
 .detail-copy h2 { font-size: 26px; letter-spacing: -.6px; }
 .detail-url { color: var(--gold); font: 13px var(--mono); margin: 8px 0 18px; }
 .detail-description, .payment-instructions p { color: var(--ink); margin-bottom: 15px; }

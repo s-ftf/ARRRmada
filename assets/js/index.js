@@ -4,7 +4,6 @@
   const el = id => document.getElementById(id);
   const directory = el('merchants-section');
   const query = el('query');
-  const sort = el('sort');
   const details = el('details');
   const sectionTags = el('section-tags');
   const options = [...sectionTags.querySelectorAll('[data-tag]')];
@@ -41,20 +40,17 @@
   }
   let view = params.get('view') === 'list' ? 'list' : 'grid';
   query.value = params.get('q') || '';
-  const defaultSort = () => query.value.trim() ? 'relevance' : 'asc';
-  sort.value = ['asc', 'desc'].includes(params.get('sort')) ? params.get('sort') : defaultSort();
 
   function saveFilters() {
     const current = new URL(location.href);
     const state = {
       q: query.value.trim(), category: selected ? '' : category, tags: selected,
-      sort: sort.value === defaultSort() ? '' : sort.value, view: view === 'grid' ? '' : view
+      view: view === 'grid' ? '' : view
     };
     for (const [key, value] of Object.entries(state)) {
       if (value) current.searchParams.set(key, value);
       else current.searchParams.delete(key);
     }
-    if (el(current.hash.slice(1))?.matches('.merchant[hidden]')) current.hash = '';
     history.replaceState(null, '', current);
   }
 
@@ -131,11 +127,7 @@
     el('clear-search').hidden = !search;
     el('clear-search').textContent = '“' + search + '”  ×';
     el('clear-search').setAttribute('aria-label', 'Clear search ' + search);
-    sort.querySelector('[value=relevance]').hidden = !search;
-    const ordered = [...records].sort((a, b) => {
-      if (sort.value === 'relevance' && a.rank !== b.rank) return b.rank - a.rank;
-      return (sort.value === 'desc' ? -1 : 1) * compare(a.name, b.name);
-    });
+    const ordered = [...records].sort((a, b) => b.rank - a.rank || compare(a.name, b.name));
     if (ordered.some((r, i) => r.card !== directory.children[i])) {
       directory.replaceChildren(...ordered.map(r => r.card));
     }
@@ -151,8 +143,10 @@
   const edit = el('detail-edit').href;
   const report = el('report').href;
   function showDetails(record) {
-    const {card, name, url, description} = record;
+    const {card, name, url, description, section, tag} = record;
     el('detail-image').src = card.querySelector('img').src;
+    el('detail-category').textContent = categoryNames.get(section);
+    el('detail-tag').textContent = label(tags.get(tag));
     el('detail-name').textContent = name;
     el('detail-url').textContent = new URL(url).hostname;
     el('detail-description').textContent = description;
@@ -168,8 +162,27 @@
     el('share-url').value = location.origin + location.pathname + '#' + card.id;
     el('share-url').hidden = true;
     el('copy-link').textContent = 'Copy listing link';
-    details.showModal();
+    if (!details.open) details.showModal();
+    details.scrollTop = 0;
   }
+
+  function linkedMerchant() {
+    const id = location.hash.slice(1);
+    return records.find(record => record.card.id === id);
+  }
+
+  function syncListingLink() {
+    const record = linkedMerchant();
+    if (record) showDetails(record);
+    else details.close();
+  }
+
+  window.addEventListener('hashchange', syncListingLink);
+  details.addEventListener('close', () => {
+    if (!details.open && linkedMerchant()) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+  });
 
   el('copy-link').addEventListener('click', async () => {
     const link = el('share-url');
@@ -202,7 +215,6 @@
     }
     if (button.id === 'clear-search' || button.classList.contains('reset')) {
       query.value = '';
-      if (sort.value === 'relevance') sort.value = 'asc';
       if (button.classList.contains('reset')) category = selected = '';
     } else if (button.id === 'section-all') {
       selected = '';
@@ -225,13 +237,10 @@
       query.focus();
     }
   });
-  query.addEventListener('input', () => {
-    sort.value = defaultSort();
-    render();
-  });
-  sort.addEventListener('change', render);
+  query.addEventListener('input', render);
   directory.querySelectorAll('.tag').forEach(button => { button.disabled = false; });
   document.documentElement.classList.add('enhanced');
   render();
   layout();
+  syncListingLink();
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101111">
+  <meta name="theme-color" content="{% if page.style == 'index' or page.style == 'buttons' or page.style == 'listing' %}#1d1d1d{% else %}#101111{% endif %}">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
   <title>{{ page.title | escape }} · {{ site.title }}</title>
@@ -18,7 +18,7 @@
   <script defer src="{{ '/assets/js/navigation.js' | relative_url }}"></script>
   {% if page.style %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.style | append: '.css' | relative_url }}">{% endif %}
   {% if page.style == 'review' %}<script defer src="{{ '/assets/js/guide.js' | relative_url }}"></script>{% endif %}
-  {% if page.script %}<script defer src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}"></script>{% endif %}
+  {% if page.script %}<script defer src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -29,10 +29,20 @@
         <span>ARRR<span>mada</span></span>
       </a>
       <nav aria-label="Main navigation">
-        <a class="button add-listing" href="{{ '/listing_tool.html' | relative_url }}">
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>
-          List your business
-        </a>
+        {% if page.url == '/donation_buttons.html' %}
+          <a class="directory-back" href="{{ '/' | relative_url }}" aria-label="Back to directory" title="Back to directory">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 12H4m7-7-7 7 7 7"/>
+            </svg>
+          </a>
+        {% else %}
+          <a class="payment-link" href="{{ '/donation_buttons.html' | relative_url }}">
+            <svg width="18" height="18" fill="currentColor" aria-hidden="true">
+              <use href="{{ '/assets/img/icons/menu.svg' | relative_url }}#pirate-chain"></use>
+            </svg>
+            Payment buttons
+          </a>
+        {% endif %}
         <details class="site-menu">
           <summary aria-label="Site menu">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -43,15 +53,16 @@
           <div class="menu-links">
             {% assign menu_pages = site.html_pages | where_exp: 'item', 'item.nav_icon' | sort: 'nav_order' %}
             {% for item in menu_pages %}
-              <a href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>
+              <a class="menu-item" href="{{ item.url | relative_url }}"{% if page.url == item.url %} aria-current="page"{% endif %}>
                 <svg width="20" height="20" fill="currentColor" aria-hidden="true">
                   <use href="{{ '/assets/img/icons/menu.svg' | relative_url }}#{{ item.nav_icon }}"></use>
                 </svg>
                 {{ item.nav_title | default: item.title | escape }}
               </a>
             {% endfor %}
+            <a class="menu-item menu-github" href="{{ site.repo | escape }}">Help improve this site</a>
             <hr>
-            <a class="menu-github" href="{{ site.repo | escape }}">GitHub</a>
+            {% include list-business.html %}
           </div>
         </details>
       </nav>

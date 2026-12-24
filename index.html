@@ -7,66 +7,55 @@ nav_order: 1
 style: index
 script: index
 ---
-<section class="hero" aria-labelledby="directory-title">
-  <div class="wrap">
-    <div class="chart" aria-hidden="true"></div>
-    <div class="intro">
-      <h1 id="directory-title">Where to spend <span>ARRR</span></h1>
-      <p>Discover shops and services that accept Pirate Chain.</p>
-      <div class="search interactive" role="search">
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
-        <input id="query" type="search" autocomplete="off" placeholder="Search merchants, products or tags" aria-label="Search merchants, products or tags" aria-keyshortcuts="/">
-        <kbd aria-hidden="true">/</kbd>
+<section class="directory" aria-labelledby="directory-title">
+  <header class="hero">
+    <div class="wrap">
+      <div class="chart" aria-hidden="true"></div>
+      <div class="intro">
+        <h1 id="directory-title">Where to spend <span>ARRR</span></h1>
+        <p>Discover shops and services that accept Pirate Chain.</p>
+        <div class="search interactive" role="search">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input id="query" type="search" autocomplete="off" placeholder="Search merchants, products or tags" aria-label="Search merchants, products or tags" aria-keyshortcuts="/">
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+        <noscript>Browse all merchants below. Search and filtering require JavaScript.</noscript>
       </div>
-      <noscript>Browse all merchants below. Search and filtering require JavaScript.</noscript>
-    </div>
-  </div>
-</section>
-
-<section class="directory" aria-label="Merchant directory">
-  <div class="interactive filters">
-    <div class="wrap browse-heading">
-      <h2>
-        <img src="{{ '/assets/img/icons/anchor.svg' | relative_url }}" alt="" width="23" height="23">
-        Browse merchants <span id="merchant-count" aria-hidden="true">({{ site.data.merchants | size }})</span>
-      </h2>
-      <div class="controls">
-        <label class="sort"><span>Sort by</span>
-          <select id="sort" aria-label="Sort merchants">
-            <option value="relevance" hidden>Relevance</option>
-            <option value="asc" selected>A to Z</option>
-            <option value="desc">Z to A</option>
-          </select>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
-        </label>
-        <div class="views" role="group" aria-label="Layout">
-          <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Gallery">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 1.5h5.6v5.6H1.5zM11 1.5h5.6v5.6H11zM1.5 11h5.6v5.6H1.5zM11 11h5.6v5.6H11z"/></svg>
-          </button>
-          <button type="button" data-view="list" aria-pressed="false" aria-label="List view" title="List">
-            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4h3m3 0h12M1 10h3m3 0h12M1 16h3m3 0h12"/></svg>
-          </button>
+      <div class="interactive filters">
+        <div class="browse-heading">
+          <h2>
+            <img src="{{ '/assets/img/icons/anchor.svg' | relative_url }}" alt="" width="23" height="23">
+            Browse merchants <span id="merchant-count" aria-hidden="true">({{ site.data.merchants | size }})</span>
+          </h2>
+          <div class="views" role="group" aria-label="Layout">
+            <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Gallery">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 1.5h5.6v5.6H1.5zM11 1.5h5.6v5.6H11zM1.5 11h5.6v5.6H1.5zM11 11h5.6v5.6H11z"/></svg>
+            </button>
+            <button type="button" data-view="list" aria-pressed="false" aria-label="List view" title="List">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4h3m3 0h12M1 10h3m3 0h12M1 16h3m3 0h12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="categories" role="group" aria-label="Merchant categories">
+          {% for category in site.data.categories %}
+            <button type="button" class="category" data-category="{{ category.id }}" data-legacy="{{ category.legacy_ids | join: ',' }}" aria-pressed="false">
+              <span>{{ category.name | escape }}</span><small></small>
+              <span class="hint">{{ category.hint | escape }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <div id="section-tags" role="group" aria-label="Tags in this category" hidden>
+          <button type="button" id="section-all" aria-pressed="true">All in this category</button>
+          {% for tag in site.data.tags %}
+            <button type="button" data-tag="{{ tag.id }}" data-section="{{ tag.category }}" data-legacy="{{ tag.legacy_ids | join: ',' }}"
+                    data-aliases="{{ tag.aliases | join: ' ' | escape }}" aria-pressed="false" hidden>
+              <span>{% if tag.general %}General{% else %}{{ tag.name | escape }}{% endif %}</span><small></small>
+            </button>
+          {% endfor %}
         </div>
       </div>
     </div>
-    <div id="categories" class="wrap" role="group" aria-label="Merchant categories">
-      {% for category in site.data.categories %}
-        <button type="button" class="category" data-category="{{ category.id }}" data-legacy="{{ category.legacy_ids | join: ',' }}" aria-pressed="false">
-          <span>{{ category.name | escape }}</span><small></small>
-          <span class="hint">{{ category.hint | escape }}</span>
-        </button>
-      {% endfor %}
-    </div>
-    <div id="section-tags" class="wrap" role="group" aria-label="Tags in this category" hidden>
-      <button type="button" id="section-all" aria-pressed="true">All in this category</button>
-      {% for tag in site.data.tags %}
-        <button type="button" data-tag="{{ tag.id }}" data-section="{{ tag.category }}" data-legacy="{{ tag.legacy_ids | join: ',' }}"
-                data-aliases="{{ tag.aliases | join: ' ' | escape }}" aria-pressed="false" hidden>
-          <span>{% if tag.general %}General{% else %}{{ tag.name | escape }}{% endif %}</span><small></small>
-        </button>
-      {% endfor %}
-    </div>
-  </div>
+  </header>
   <div class="wrap listings">
     <span id="result-status" role="status"></span>
     <div id="selection" hidden>
@@ -91,6 +80,10 @@ script: index
   <img alt="" id="detail-image" class="detail-image">
   <div class="detail-copy">
     <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <div class="tag-row">
+      <span class="tag" id="detail-category"></span>
+      <span class="tag" id="detail-tag"></span>
+    </div>
     <h2 id="detail-name"></h2>
     <p id="detail-url" class="detail-url"></p>
     <p id="detail-description" class="detail-description"></p>

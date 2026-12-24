@@ -1,57 +1,65 @@
 ---
 layout: page
-title: List your business
+title: Create a listing
 style: listing
 script: listing
 ---
-<section class="wrap listing"
+<header class="hero listing-head">
+  <div class="wrap">
+    <div class="chart" aria-hidden="true"></div>
+    <div class="intro">
+      <h1 id="listing-heading">Create a <span>listing</span></h1>
+      <p id="listing-intro">Welcome to the ARRRmada! Thanks for accepting ARRR.<br>We’re excited to introduce your business to the Pirate Chain community.</p>
+    </div>
+  </div>
+</header>
+
+<section class="wrap listing" aria-labelledby="listing-heading"
          data-directory="{{ '/merchants.json' | relative_url }}"
          data-covers="{{ site.data.browse.cover | join: ',' }}"
          data-images="{{ '/assets/img/merchants/' | relative_url }}"
          data-endpoint="{{ site.submission_url | escape }}"
          data-sitekey="{{ site.turnstile_site_key | escape }}"
          data-repo="{{ site.repo | default: 'https://github.com/s-ftf/ARRRmada' | escape }}">
-  <header class="listing-head">
-    <div>
-      <h1 id="listing-heading">List your business</h1>
-      <p id="listing-intro">Tell customers what you offer and how they can pay you with ARRR.</p>
-    </div>
-    <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}">Listing guidelines →</a>
-  </header>
-
   <noscript>Enable JavaScript to submit a listing.</noscript>
   <p id="load-error" class="listing-alert" role="alert" hidden></p>
   <div class="listing-grid" id="listing-editor" hidden>
     <div>
       <form id="listing-form">
+        {% assign required_mark = '<span class="required-mark" aria-hidden="true">&nbsp;*</span>' %}
         <div class="listing-pair">
-          <label>Your business name
+          <label>Your business name{{ required_mark }}
             <input id="listing-name" type="text" maxlength="35" placeholder="Harbor Coffee" autocomplete="organization" required>
           </label>
-          <label>Your website
+          <label>Your website{{ required_mark }}
             <input id="listing-url" type="url" maxlength="500" placeholder="https://harbor.example" autocomplete="url" required>
           </label>
         </div>
-        <label><span class="listing-row">What do you offer? <small id="description-count">0 / 160</small></span>
-          <textarea id="listing-description" maxlength="160" rows="3" required placeholder="Freshly roasted coffee, loose-leaf teas and brewing equipment. We ship across Canada."></textarea>
-        </label>
         <div>
-          <label for="listing-payment">How do customers pay with ARRR?</label>
-          <input id="listing-payment" type="text" maxlength="160" placeholder="Choose Pirate Chain at checkout, or ask for an invoice." required>
+          <div class="listing-row">
+            <label for="listing-description">Introduce your business{{ required_mark }}</label>
+            <small id="description-count"></small>
+          </div>
+          <textarea id="listing-description" maxlength="320" rows="5" aria-describedby="description-count" required placeholder="Freshly roasted coffee, loose-leaf teas and brewing equipment. We ship across Canada."></textarea>
+        </div>
+        <div>
+          <div class="listing-row">
+            <label for="listing-payment">How do customers pay with ARRR?{{ required_mark }}</label>
+            <small id="payment-count"></small>
+          </div>
+          <textarea id="listing-payment" maxlength="160" rows="3" aria-describedby="payment-count" required placeholder="Choose Pirate Chain at checkout, or ask for an invoice."></textarea>
         </div>
 
         <div>
-          <label for="listing-image">Listing image <small id="image-rule">Required</small></label>
-          <p class="listing-note" id="image-help">For best results, use a <strong>1200 × 600 px</strong> landscape image (2:1).</p>
+          <label for="listing-image">Listing image<span id="image-rule">{{ required_mark }}</span></label>
+          <p class="listing-note" id="image-help">For best results, use a <strong>1200 × 600 px</strong> landscape image (2:1). PNG, JPEG or WebP up to 10 MB.</p>
           <input id="listing-image" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="image-help image-status" required>
           <button type="button" id="keep-image" hidden>Keep current image</button>
-          <p class="listing-note" id="image-status" role="status">PNG, JPEG or WebP up to 10 MB.</p>
+          <p class="listing-note" id="image-status" role="status"></p>
         </div>
-        <fieldset id="listing-tags" aria-describedby="tag-help">
-          <legend>Where should people find you?</legend>
-          <p class="listing-note" id="tag-help">Choose one category and the subcategory that best describes your main offer. Choose General if none fits.</p>
+        <fieldset id="listing-tags">
           <div class="placement">
-            <label>Category
+            <label>Category{{ required_mark }}
               <select class="section-select" id="primary-section" required>
                 <option value="">Choose a category</option>
                 {% for category in site.data.categories %}
@@ -59,7 +67,7 @@ script: listing
                 {% endfor %}
               </select>
             </label>
-            <label>Subcategory
+            <label>Subcategory{{ required_mark }}
               <select class="subsection-select" id="primary-subsection" required disabled>
                 <option value="">Choose a subcategory</option>
               </select>
@@ -77,18 +85,18 @@ script: listing
         <div class="listing-contact">
           <label class="contact-opt-in">
             <input id="share-email" type="checkbox" autocomplete="off" aria-controls="public-contact" aria-describedby="contact-help">
-            Share a public email for review questions (optional)
+            <span>Share a public email for review questions&nbsp;<span class="optional-mark">(optional)</span></span>
           </label>
-          <p class="listing-note" id="contact-help">Anyone can see this address on the GitHub pull request. It stays out of the directory. If you skip this, we may approve or decline based on your submission alone.</p>
+          <p class="listing-note" id="contact-help">Email is optional. Any address you share will be public on the GitHub pull request and won’t appear in the directory. If you skip this step, save the link after submitting and check the pull request for questions.</p>
           <div id="public-contact" hidden>
-            <label for="listing-email">Public business email</label>
+            <label for="listing-email">Public business email{{ required_mark }}</label>
             <input id="listing-email" type="email" maxlength="254" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="hello@harbor.example" aria-describedby="contact-help" disabled required>
           </div>
         </div>
 
         <div class="submit-listing">
           <fieldset class="listing-consent">
-            <legend>May we share your business details and image publicly?</legend>
+            <legend>May we share your business details and image publicly?{{ required_mark }}</legend>
             <label>
               <input type="checkbox" required>
               Yes, I give ARRRmada permission to publish them on its website and in its public GitHub repository.
@@ -101,6 +109,7 @@ script: listing
       <div class="listing-actions">
         <a class="listing-link preview-jump" href="#previews">Preview listing ↓</a>
         <button class="button" type="submit" form="listing-form" id="submit-listing">Submit listing</button>
+        <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}" target="_blank" rel="noopener">Listing guidelines ↗</a>
         <span class="listing-note" role="status" id="submit-status"></span>
         <button class="button secondary" type="button" id="show-submission" aria-haspopup="dialog" hidden>View submission</button>
       </div>
@@ -134,16 +143,16 @@ script: listing
               <img alt="" id="gallery-image" hidden>
               {% include image-placeholder.html %}
             </div>
+            <div class="tag-row">
+              <span class="tag" id="gallery-category">Category</span>
+              <span class="tag" id="gallery-tag">Subcategory</span>
+            </div>
             <h3 class="visit">
               <span id="gallery-name">Your business</span>
               <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.5" fill="none"/>
               </svg>
             </h3>
-          </div>
-          <div class="tag-row">
-            <span class="tag" id="gallery-category">Category</span>
-            <span class="tag" id="gallery-tag">Subcategory</span>
           </div>
         </div>
       </section>
@@ -154,6 +163,10 @@ script: listing
             {% include image-placeholder.html %}
           </div>
           <div class="detail-copy">
+            <div class="tag-row">
+              <span class="tag" id="sample-category">Category</span>
+              <span class="tag" id="sample-tag">Subcategory</span>
+            </div>
             <h2 id="sample-name">Your business</h2>
             <p class="detail-url" id="sample-url"></p>
             <p id="sample-description" class="detail-description">Your description will appear here.</p>
@@ -180,7 +193,7 @@ script: listing
       <circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h2 id="output-heading">Submitted for review</h2>
-    <p id="output-description">Save this public pull request link to check for questions or a decision anytime. No GitHub account needed.</p>
+    <p id="output-description">Save this link to check for questions or a decision. Anyone can read the public pull request. Sign in to GitHub to reply or select <strong>Subscribe</strong> for updates.</p>
     <div class="listing-actions">
       <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer" autofocus>View pull request ↗</a>
       <button type="button" class="listing-link" id="copy-pr-link">Copy link</button>

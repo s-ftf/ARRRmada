@@ -1,6 +1,7 @@
 // The editor previews the same ordered operations the Worker applies to a fresh
 // snapshot. Only the Worker decides which repository files can change.
 export class PlanError extends Error {}
+export const merchantLimits = {name: 35, url: 500, description: 320, payment: 160};
 
 function check(valid, message) {
   if (!valid) throw new PlanError(message);
@@ -162,13 +163,13 @@ function merchantAction(data, a) {
   check(changes && typeof changes === 'object' && !Array.isArray(changes) &&
     Object.keys(changes).every(key => fields.includes(key)), 'Invalid merchant changes.');
   const old = {...m, cover: data.cover.includes(m.id)};
-  for (const [key, max] of Object.entries({name: 35, description: 160, url: 500, payment: 160})) {
+  for (const [key, max] of Object.entries(merchantLimits)) {
     if (key in changes) optional(m, key, text(changes[key], max, key, {optional: key === 'payment'}));
   }
   if ('url' in changes) {
     let url;
     try { url = new URL(m.url); } catch { /* Checked below. */ }
-    check(url && /^https?:\/\//i.test(m.url) && !url.username && !url.password && url.href.length <= 500,
+    check(url && /^https?:\/\//i.test(m.url) && !url.username && !url.password && url.href.length <= merchantLimits.url,
       'Use a full HTTP or HTTPS URL without credentials.');
     check(!data.merchants.some(other => m !== other && new URL(other.url).href === url.href),
       'Another merchant already uses this URL.');

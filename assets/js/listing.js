@@ -37,7 +37,6 @@
   const receipt = el('show-submission');
   const clean = text => text.trim().replace(/[\r\n]+/g, ' ');
   const value = field => clean(el('listing-' + field).value);
-  const imageHelp = el('image-status').textContent;
   let merchants = [];
   let current;
   let imageURL;
@@ -82,9 +81,14 @@
     const visit = el('sample-visit');
     if (url) visit.href = url.href;
     else visit.removeAttribute('href');
-    el('description-count').textContent = el('listing-description').value.length + ' / 160';
-    el('gallery-category').textContent = category.value ? category.selectedOptions[0].textContent : 'Category';
-    el('gallery-tag').textContent = subcategory.value ? subcategory.selectedOptions[0].textContent : 'Subcategory';
+    for (const field of ['description', 'payment']) {
+      const input = el('listing-' + field);
+      el(field + '-count').textContent = input.value.length + ' / ' + input.maxLength;
+    }
+    el('gallery-category').textContent = el('sample-category').textContent =
+      category.value ? category.selectedOptions[0].textContent : 'Category';
+    el('gallery-tag').textContent = el('sample-tag').textContent =
+      subcategory.value ? subcategory.selectedOptions[0].textContent : 'Subcategory';
   }
 
   function setImage(blob) {
@@ -100,7 +104,7 @@
     }
     el('gallery-image').parentElement.classList.toggle('cover', !!current && covers.split(',').includes(current.id));
     el('image-status').textContent = blob ? 'WebP ready · ' + Math.ceil(blob.size / 1024) + ' KB'
-      : current ? 'Keeping the current image. Choose a file to replace it.' : imageHelp;
+      : current ? 'Keeping the current image. Choose a file to replace it.' : '';
   }
 
   file.addEventListener('change', async () => {
@@ -228,7 +232,9 @@
           el('listing-intro').textContent = 'Update the details for ' + current.name + '.';
           submit.textContent = 'Submit changes';
           file.required = false;
-          el('image-rule').textContent = 'Optional replacement';
+          const imageRule = el('image-rule');
+          imageRule.className = 'optional-mark';
+          imageRule.textContent = ' (Optional replacement)';
           fields.forEach(field => { el('listing-' + field).value = clean(current[field] || ''); });
           const tag = tagById.get(current.tags[0]);
           category.value = tag.dataset.section;

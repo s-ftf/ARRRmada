@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { merchantLimits } from '../assets/js/maintenance-model.js';
 
 export class SubmissionError extends Error {
   constructor(message, status = 400) {
@@ -94,7 +95,7 @@ export async function parseSubmission(form) {
   }
 
   const record = {};
-  for (const [key, limit] of Object.entries({name: 35, url: 500, description: 160, payment: 160})) {
+  for (const [key, limit] of Object.entries(merchantLimits)) {
     const value = input[key];
     check(typeof value === 'string' && value.trim() && value.length <= limit && value.isWellFormed() &&
       !/[\p{Cc}\p{Bidi_Control}\u2028\u2029]/u.test(value), 'Check the ' + key + ' field.');
@@ -103,7 +104,7 @@ export async function parseSubmission(form) {
   let url;
   try { url = new URL(record.url); } catch { /* Reject below. */ }
   check(url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
-    url.href.length <= 500 && /^https?:\/\//i.test(record.url),
+    url.href.length <= merchantLimits.url && /^https?:\/\//i.test(record.url),
     'Enter a full HTTP or HTTPS address without credentials.');
   record.url = url.href;
   check(Array.isArray(tags) && tags.length === 1 && Number.isSafeInteger(tags[0]) && tags[0] > 0,

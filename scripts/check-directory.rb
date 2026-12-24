@@ -63,6 +63,7 @@ end
 legacy_ids = (categories + tags).flat_map { |row| row.fetch("legacy_ids", []) }
 check(legacy_ids.uniq == legacy_ids && (legacy_ids & ids).empty?, "retired IDs must be unique and cannot be active tag IDs")
 
+merchant_limits = {"name" => 35, "description" => 320, "url" => 500, "payment" => 160}
 merchants = {}
 urls = {}
 Dir["_data/merchants/*"].sort.each do |path|
@@ -74,7 +75,7 @@ Dir["_data/merchants/*"].sort.each do |path|
   check((record.keys - fields).empty?, "unexpected merchant fields: #{(record.keys - fields).join(', ')}")
   id = record.fetch("id")
   check(filename == "#{id}.json", "the merchant ID must match the filename")
-  {"name" => 35, "description" => 160, "url" => 500, "payment" => 160}.each do |key, limit|
+  merchant_limits.each do |key, limit|
     next if key == "payment" && !record.key?(key) # Legacy listings predate payment instructions.
     text = record[key]
     check(text.is_a?(String) && (1..limit).cover?(text.strip.length), "expected #{key} with 1–#{limit} characters")
@@ -133,6 +134,10 @@ if ARGV.include?("--built")
   buttons = page.scan(/<button type="button" class="category" data-category="([^"]+)"/).flatten
   check(buttons == category_ids, "show the directory sections in the configured order")
   editor = File.read("_site/listing_tool.html")
+  merchant_limits.each do |key, limit|
+    field = editor[/<(?:input|textarea)\b[^>]*id="listing-#{key}"[^>]*>/]
+    check(field&.include?(%Q(maxlength="#{limit}")), "check the #{key} limit on the listing form")
+  end
   check(!File.exist?("_site/worker"), "exclude the Worker from the public site")
   config = YAML.safe_load_file("_config.yml")
   if config["submission_url"].to_s != ""

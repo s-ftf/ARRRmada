@@ -95,7 +95,8 @@ test('malformed forms, forged fields and invalid images never reach external ser
     duplicate, form(listing, null), form(listing, Buffer.from('invalid')),
     form(listing, webp.subarray(0, 20)), form(listing, oversized),
     ...[{url: 'file:///etc'}, {url: 'https://user:secret@cafe.example'}, {tags: [20, 20]},
-      {tags: []}, {tags: [20, 9]}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'}, {description: 'a'.repeat(161)},
+      {tags: []}, {tags: [20, 9]}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'},
+      {description: 'a'.repeat(321)}, {payment: 'a'.repeat(161)},
       {submitted_on: '2026-01-01'}, {image: '../other.webp'}, {id: original.id}].map(fields => form({...listing, ...fields}))
   ];
   for (const body of bodies) assert.equal((await submit(body)).status, 400);
@@ -103,6 +104,16 @@ test('malformed forms, forged fields and invalid images never reach external ser
   assert.equal((await submit(missingToken)).status, 403);
   assert.equal((await submit('not multipart')).status, 415);
   assert.equal(network.mock.callCount(), 0);
+});
+
+test('submissions preserve a full 320-character description and 160-character payment instructions', async t => {
+  const writes = services(t);
+  const description = 'd'.repeat(320);
+  const payment = 'p'.repeat(160);
+  assert.equal((await submit(form({...listing, description, payment}))).status, 201);
+  const record = JSON.parse(writes.find(w => w.path === '/git/trees').body.tree[0].content);
+  assert.equal(record.description, description);
+  assert.equal(record.payment, payment);
 });
 
 test('rejects malformed or misplaced public contacts before calling external services', async t => {
