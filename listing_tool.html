@@ -4,6 +4,7 @@ title: List your business in the Pirate Chain directory
 description: Accept ARRR? Add your business to ARRRmada. Preview your listing, explain how customers can pay with Pirate Chain and submit it for review.
 style: listing
 script: listing
+listing_preview: true
 ---
 <header class="hero listing-head">
   <div class="wrap">
@@ -17,7 +18,6 @@ script: listing
 
 <section class="wrap listing" aria-labelledby="listing-heading"
          data-directory="{{ '/merchants.json' | relative_url }}"
-         data-covers="{{ site.data.browse.cover | join: ',' }}"
          data-images="{{ '/assets/img/merchants/' | relative_url }}"
          data-endpoint="{{ site.submission_url | escape }}"
          data-sitekey="{{ site.turnstile_site_key | escape }}"
@@ -83,18 +83,6 @@ script: listing
           </template>
         </fieldset>
 
-        <div class="listing-contact">
-          <label class="contact-opt-in">
-            <input id="share-email" type="checkbox" autocomplete="off" aria-controls="public-contact" aria-describedby="contact-help">
-            <span>Share a public email for review questions&nbsp;<span class="optional-mark">(optional)</span></span>
-          </label>
-          <p class="listing-note" id="contact-help">Email is optional. Any address you share will be public on the GitHub pull request and won’t appear in the directory. If you skip this step, save the link after submitting and check the pull request for questions.</p>
-          <div id="public-contact" hidden>
-            <label for="listing-email">Public business email{{ required_mark }}</label>
-            <input id="listing-email" type="email" maxlength="254" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="hello@harbor.example" aria-describedby="contact-help" disabled required>
-          </div>
-        </div>
-
         <div class="submit-listing">
           <fieldset class="listing-consent">
             <legend>May we share your business details and image publicly?{{ required_mark }}</legend>
@@ -103,13 +91,14 @@ script: listing
               Yes, I give ARRRmada permission to publish them on its website and in its public GitHub repository.
             </label>
           </fieldset>
+          <p id="review-followup">Submitting opens a public GitHub pull request (PR). <strong>Save the link and check the PR regularly.</strong> We’ll post any questions there.</p>
           <div id="verification"></div>
           <p id="listing-error" role="alert" class="listing-alert" hidden></p>
         </div>
       </form>
       <div class="listing-actions">
         <a class="listing-link preview-jump" href="#previews">Preview listing ↓</a>
-        <button class="button" type="submit" form="listing-form" id="submit-listing">Submit listing</button>
+        <button class="button" type="submit" form="listing-form" id="submit-listing" aria-describedby="review-followup">Submit listing</button>
         <a class="listing-link" href="{{ '/listing_guidelines.html' | relative_url }}" target="_blank" rel="noopener">Listing guidelines ↗</a>
         <span class="listing-note" role="status" id="submit-status"></span>
         <button class="button secondary" type="button" id="show-submission" aria-haspopup="dialog" hidden>View submission</button>
@@ -117,73 +106,7 @@ script: listing
     </div>
 
     <aside class="listing-preview" aria-labelledby="preview-title" id="previews">
-      <div>
-        <h2 class="eyebrow" id="preview-title">Listing preview</h2>
-        <div class="preview-slider">
-          <input id="preview-mode" type="range" min="0" max="1" step="1" value="1"
-                 aria-labelledby="preview-title" aria-controls="main-preview full-preview">
-          <span id="main-label">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <path d="M1.5 1.5h5v5h-5zM9.5 1.5h5v5h-5zM1.5 9.5h5v5h-5zM9.5 9.5h5v5h-5z"/>
-            </svg>
-            Main listing
-          </span>
-          <span id="full-label">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="13" height="13" rx="1.5"/>
-              <path d="M2 7h12M4 10h8M4 12h5"/>
-            </svg>
-            Full listing
-          </span>
-        </div>
-      </div>
-      <section id="main-preview" aria-labelledby="main-label" data-nosnippet hidden>
-        <div class="merchant">
-          <div class="merchant-heading">
-            <div class="art">
-              <img alt="" id="gallery-image" hidden>
-              {% include image-placeholder.html %}
-            </div>
-            <div class="tag-row">
-              <span class="tag" id="gallery-category">Category</span>
-              <span class="tag" id="gallery-tag">Subcategory</span>
-            </div>
-            <h3 class="visit">
-              <span id="gallery-name">Your business</span>
-              <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="m7 4 6 6-6 6" stroke="currentColor" stroke-width="1.5" fill="none"/>
-              </svg>
-            </h3>
-          </div>
-        </div>
-      </section>
-      <section id="full-preview" aria-labelledby="full-label" data-nosnippet>
-        <div class="listing-sample">
-          <div class="sample-image">
-            <img alt="" class="detail-image" id="sample-image" hidden>
-            {% include image-placeholder.html %}
-          </div>
-          <div class="detail-copy">
-            <div class="tag-row">
-              <span class="tag" id="sample-category">Category</span>
-              <span class="tag" id="sample-tag">Subcategory</span>
-            </div>
-            <h2 id="sample-name">Your business</h2>
-            <p class="detail-url" id="sample-url"></p>
-            <p id="sample-description" class="detail-description">Your description will appear here.</p>
-            <section id="sample-instructions" class="payment-instructions" hidden>
-              <h3>How to pay with ARRR</h3>
-              <p id="sample-payment"></p>
-            </section>
-            <div class="detail-actions">
-              <a class="button" id="sample-visit" target="_blank" rel="noopener noreferrer">Visit merchant ↗</a>
-              <a class="button secondary" href="#listing-form">Suggest an edit</a>
-            </div>
-            <div class="detail-actions" aria-hidden="true"><span>Copy listing link</span><span>Report an issue ↗</span></div>
-            {% include merchant-notice.html %}
-          </div>
-        </div>
-      </section>
+      {% include listing-preview.html %}
       <a class="listing-link preview-jump" href="#submit-listing">Back to submission ↑</a>
     </aside>
   </div>
@@ -194,7 +117,7 @@ script: listing
       <circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <h2 id="output-heading">Submitted for review</h2>
-    <p id="output-description">Save this link to check for questions or a decision. Anyone can read the public pull request. Sign in to GitHub to reply or select <strong>Subscribe</strong> for updates.</p>
+    <p id="output-description"><strong>Save this link and check your pull request regularly.</strong> We’ll post any questions there. Sign in to GitHub to reply or select <strong>Subscribe</strong> for updates.</p>
     <div class="listing-actions">
       <a id="pull-request" class="button" target="_blank" rel="noopener noreferrer" autofocus>View pull request ↗</a>
       <button type="button" class="listing-link" id="copy-pr-link">Copy link</button>

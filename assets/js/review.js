@@ -1,3 +1,5 @@
+import { renderPreview, setPreviewImage } from './listing-preview.js';
+
 (() => {
   'use strict';
 
@@ -11,6 +13,11 @@
   const load = el('load-pr');
   const status = el('pr-status');
   const reset = el('reset-pr');
+  const submissionLink = el('submission-pr');
+  const {href: exampleUrl, textContent: exampleText} = submissionLink;
+  const lookupHint = el('lookup-hint');
+  const manualHint = lookupHint.textContent;
+  const safetyLinks = [...document.querySelectorAll('[data-lookup]')].map(link => ({link, home: link.href}));
   const preview = el('review-prompt');
   const copy = el('copy-prompt');
   const feedback = el('copy-status');
@@ -20,6 +27,13 @@
 
   // With JavaScript off, all instructions stay readable without the switches.
   const panels = new Map();
+  // Keep both panel selections on this history entry, including across reloads.
+  function rememberPanels({keepFragment = false} = {}) {
+    const openPanels = [...panels.keys()].filter(id => !el(id).hidden);
+    const url = new URL(location.href);
+    if (!keepFragment && panels.has(url.hash.slice(1))) url.hash = '';
+    history.replaceState({...history.state, openPanels}, '', url);
+  }
   for (const group of document.querySelectorAll('.review-options')) {
     const buttons = group.querySelectorAll('button');
     function expand(selected) {
@@ -31,7 +45,10 @@
     for (const button of buttons) {
       const panel = el(button.getAttribute('aria-controls'));
       panels.set(panel.id, () => expand(button));
-      button.addEventListener('click', () => expand(panel.hidden ? button : null));
+      button.addEventListener('click', () => {
+        expand(panel.hidden ? button : null);
+        rememberPanels();
+      });
     }
     expand();
     group.hidden = false;
@@ -40,8 +57,14 @@
   const picker = el('pr-picker');
   const listing = el('proposal-preview');
   const categories = new Map(JSON.parse(listing.dataset.categories).map(item => [item.id, item.name]));
-  const tagNames = new Map(JSON.parse(listing.dataset.tags).map(tag =>
-    [tag.id, categories.get(tag.category) + ' › ' + (tag.general ? 'General' : tag.name)]));
+  const tags = new Map(JSON.parse(listing.dataset.tags).map(tag => [tag.id, tag]));
+  for (const image of listing.querySelectorAll('img')) {
+    image.addEventListener('error', () => {
+      image.hidden = true;
+      el('image-unavailable').hidden = false;
+    });
+  }
+
   function showPicker(show) {
     picker.hidden = !show;
     jump.setAttribute('aria-expanded', String(show));
@@ -56,52 +79,60 @@
       reference.focus();
     });
   }
-  // Reveal the target before the browser scrolls, even if the URL already ends in #prompt.
-  el('prompt-link').addEventListener('click', panels.get('prompt'));
-  const revealSection = () => panels.get(location.hash.slice(1))?.();
+  // Direct links can target a panel. Switching in place should not navigate or scroll.
+  el('prompt-link').addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const top = window.scrollY;
+    panels.get('prompt')();
+    rememberPanels();
+    // A shorter panel can put the old scroll position beyond the end of the page.
+    // Give that space to the prompt text instead of letting the browser jump up.
+    preview.style.minHeight = '';
+    const shortage = top + window.innerHeight - document.documentElement.scrollHeight;
+    if (shortage > 0) {
+      // Allow for fractional pixels rounded by scrollHeight and offsetHeight.
+      preview.style.minHeight = preview.offsetHeight + Math.ceil(shortage) + 1 + 'px';
+    }
+    window.scrollTo({top, behavior: 'instant'});
+    el('prompt').focus({preventScroll: true});
+  });
+  function revealSection() {
+    panels.get(location.hash.slice(1))?.();
+    rememberPanels({keepFragment: true});
+  }
+  for (const id of history.state?.openPanels || []) panels.get(id)?.();
   window.addEventListener('hashchange', revealSection);
   revealSection();
 
-  const commentResets = [...document.querySelectorAll('#decision .comment-reason')].map(label => {
-    const panel = label.closest('.review-panel');
-    const reason = label.querySelector('select');
-    const comment = panel.querySelector('blockquote');
-    const text = comment.firstElementChild;
-    const initial = text.textContent;
-    const button = panel.querySelector('.prompt-actions button');
-    const result = panel.querySelector('[role="status"]');
-    button.hidden = false;
-    function update() {
-      text.textContent = reason.value || initial;
-      result.textContent = '';
+  const decline = el('decline');
+  const comment = decline.querySelector('blockquote');
+  const copyDecline = el('copy-decline');
+  const declineStatus = decline.querySelector('[role="status"]');
+  copyDecline.hidden = false;
+  copyDecline.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(comment.innerText);
+      declineStatus.textContent = 'Comment copied.';
+    } catch {
+      window.getSelection().selectAllChildren(comment);
+      declineStatus.textContent = 'Text selected. Use your device’s Copy command.';
     }
-    label.hidden = false;
-    reason.addEventListener('change', update);
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(comment.textContent);
-        result.textContent = 'Comment copied.';
-      } catch {
-        window.getSelection().selectAllChildren(comment);
-        result.textContent = 'Text selected. Use your device’s Copy command.';
-      }
-    });
-    return () => {
-      reason.selectedIndex = 0;
-      update();
-    };
   });
 
   // Build links only from the configured repository and a validated PR number.
   function linkPull(number, loading = false) {
     const pr = number ? repo + '/pull/' + number : '';
     const link = el('pr-link');
+    const label = number ? 'Open PR #' + number : 'Open pull requests';
     link.href = pr || repo + '/pulls';
-    link.querySelector('span').textContent = loading ? 'Loading PR…' : number ? 'Open PR #' + number : 'Open pull requests';
+    link.querySelector('span').textContent = loading ? 'Loading PR…' : label;
+    submissionLink.hidden = loading;
+    submissionLink.href = pr || exampleUrl;
+    submissionLink.textContent = number ? label + ' ↗' : exampleText;
     el('decision-pr').textContent = number ? 'PR #' + number : 'this pull request';
     jump.hidden = el('pr-help').hidden = el('prompt-load').hidden = el('manual-load').hidden = !!number || loading;
-    el('question-link').textContent = pr ? '\n\n' + pr : '';
-    for (const resetComment of commentResets) resetComment();
+    declineStatus.textContent = '';
     for (const tab of document.querySelectorAll('[data-pr-tab]')) {
       if (pr) {
         tab.href = pr + tab.dataset.prTab;
@@ -184,32 +215,61 @@
     ];
     let image;
     if (/^[\p{L}0-9 _-]+\.webp$/u.test(record.image)) {
-      image = blob + 'assets/img/merchants/' + encodeURIComponent(record.image);
-      links.push('Image on GitHub ' + image);
+      // Use the same commit as the record, even if the PR only changed the image.
+      const path = 'assets/img/merchants/' + encodeURIComponent(record.image);
+      image = {
+        link: blob + path,
+        src: 'https://raw.githubusercontent.com/' + repository + '/' + revision + '/' + path
+      };
+      links.push('Image on GitHub ' + image.link);
     }
     return {record, links, revision, image};
   }
 
+  function updateSafetyLinks(hostname = '') {
+    // Keep IP addresses, single-label names and local or reserved suffixes out of lookup URLs.
+    const domain = hostname.replace(/\.$/, '');
+    const labels = domain.split('.');
+    const canLookup = domain.length <= 253 && labels.length > 1 &&
+      labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) &&
+      /^(?:[a-z]{2,}|xn--.+)$/.test(labels.at(-1)) &&
+      !/\.(?:arpa|example|home|internal|invalid|lan|local|localhost|onion|test)$/.test(domain);
+    for (const {link, home} of safetyLinks) {
+      link.href = canLookup ? new URL(link.dataset.lookup + encodeURIComponent(domain), home).href : home;
+    }
+    lookupHint.textContent = canLookup
+      ? 'Opening a link sends the hostname to that service. Searches may be shared.'
+      : manualHint;
+  }
+
   function showProposal(number, record, links, image) {
     linkPull(number);
-    el('proposed-name').textContent = record.name;
-    el('proposed-description').textContent = record.description;
-    el('proposed-payment').textContent = record.payment || 'No instructions submitted';
-    el('proposed-tags').textContent = record.tags.map(id => tagNames.get(id) || 'Unknown tag ' + id).join(', ');
-    el('proposed-date-label').hidden = el('proposed-date').hidden = !record.submitted_on;
-    el('proposed-date').textContent = record.submitted_on || '';
     // Keep submitted URLs inert so a click cannot open them on the reviewer's host.
     const website = el('proposed-url');
     const url = URL.canParse(record.url) ? new URL(record.url) : null;
-    if (url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) {
+    const validUrl = url && ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
+    if (validUrl) {
       website.textContent = url.href;
       el('review-domain').textContent = url.hostname;
+      if (number) updateSafetyLinks(url.hostname);
     } else {
       website.textContent = 'Do not visit this address. Request a public HTTP or HTTPS URL without credentials.';
     }
+    const tag = record.tags.length === 1 && tags.get(record.tags[0]);
+    renderPreview({
+      name: record.name,
+      description: record.description,
+      payment: record.payment || 'No instructions submitted',
+      hostname: validUrl ? url.hostname : 'Invalid website address',
+      category: tag ? categories.get(tag.category) : 'Check category',
+      tag: tag ? (tag.general ? 'General' : tag.name) : 'Tag IDs: ' + (record.tags.join(', ') || 'none')
+    });
+    setPreviewImage(image?.src, record.id);
+    el('image-unavailable').hidden = !!image;
     el('proposed-image').hidden = !image;
-    if (image) el('proposed-image').href = image;
-    else el('proposed-image').removeAttribute('href');
+    if (image) el('proposed-image').href = image.link;
+    el('proposed-date').hidden = !record.submitted_on;
+    el('proposed-date').textContent = record.submitted_on ? 'Submitted on ' + record.submitted_on : '';
     el('proposed-site').hidden = listing.hidden = false;
     const pr = repo + '/pull/' + number;
     const context = number ? ['PR ' + pr, 'Files changed ' + pr + '/files', ...links] : ['PR link unavailable'];
@@ -228,7 +288,10 @@
   function clearPrompt(loading = false) {
     linkPull(null, loading);
     el('review-domain').textContent = 'the domain';
+    updateSafetyLinks();
     el('proposed-site').hidden = listing.hidden = true;
+    setPreviewImage(null);
+    el('proposed-image').removeAttribute('href');
     preview.value = template;
     copy.disabled = Boolean(reference.value.trim() || manual.value.trim());
     copy.querySelector('span').textContent = 'Copy template';
@@ -274,7 +337,7 @@
       el('manual-entry').open = false;
       showProposal(number, record, links, image);
       showPicker(false);
-      if (!branch) history.replaceState(null, '', location.pathname + '?pr=' + number + location.hash);
+      if (!branch) history.replaceState(history.state, '', location.pathname + '?pr=' + number + location.hash);
       message('Loaded ' + record.name + ' from PR #' + number + ' at ' + revision.slice(0, 7) + '. Reload if the PR changes.');
     } catch (error) {
       updateManual();
@@ -294,7 +357,7 @@
     loadProposal();
   });
   function clearReference() {
-    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
   }
   form.addEventListener('input', () => {
     clearReference();

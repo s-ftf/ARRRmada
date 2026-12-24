@@ -15,9 +15,9 @@ The [live GitHub Pages demo](https://s-ftf.github.io/ARRRmada/) uses one Cloudfl
 
 The Worker validates the proposal against the directory and opens a pull request on a new branch. Maintainers review and merge on GitHub. GitHub Actions deploys the Worker with a separate credential scoped to this Worker. The demo uses no Cloudflare GitHub App or Cloudflare-managed builds.
 
-The Worker sets `submitted_on` to the UTC date of a new merchant submission. It preserves that value on all later edits. Neither form can assign a date, including for older listings with no known submission date. The PR links directly to the review guide for that proposal. Submitters can read the public conversation via their saved link.
+The Worker sets `submitted_on` to the UTC date of a new merchant submission. It preserves that value on all later edits. Neither form can assign a date, including for older listings with no known submission date.
 
-The optional `public_email` form field appears only in the public PR description. The Worker checks its format and sends no emails. It never writes the address to merchant data, commits or branch names. Resubmitting the same listing returns the existing open PR and leaves its contact unchanged. Reviewers should independently confirm changes to a merchant’s website.
+The PR links directly to the review guide for that proposal. Reviewers should independently confirm changes to a merchant’s website and post any questions in the PR conversation. Submitters should save the PR link and check it regularly. Resubmitting the same listing returns the existing open PR.
 
 ## Activate the demo
 

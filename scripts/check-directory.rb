@@ -247,8 +247,12 @@ if ARGV.include?("--built")
     check(card.scan(/data-category="([^"]+)"/).flatten == [tag["category"]] &&
           card.scan(/data-tag="(\d+)"/).flatten == [tag["id"].to_s], "check category and subcategory for #{id}")
   end
-  check(%w[preview-mode main-preview full-preview gallery-image sample-image].all? { |id| editor.include?(%Q(id="#{id}")) },
-        "include the preview slider and both listing views")
+  [editor, guide].each do |html|
+    check(%w[preview-mode main-preview full-preview gallery-image sample-image].all? { |id| html.include?(%Q(id="#{id}")) },
+          "include the preview slider and both listing views on the submission and review pages")
+  end
+  check(editor.include?('id="sample-visit"') && !guide.include?('id="sample-visit"'),
+        "keep the Visit merchant link out of the review preview")
   dates = page.scan(/<article class="merchant" id="([^"]+)"[^>]* data-submitted="([^"]*)"/).to_h
   check(dates == merchants.transform_values { |m| m["submitted_on"] }.compact,
         "show only known submission dates on merchant cards")

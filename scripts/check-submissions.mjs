@@ -89,10 +89,12 @@ test('malformed forms, forged fields and invalid images never reach external ser
   oversized.writeUInt16LE(601, 26);
   const duplicate = form();
   duplicate.append('listing', '{}');
+  const unexpected = form();
+  unexpected.set('extra', 'unexpected field');
   const missingToken = form();
   missingToken.delete('cf-turnstile-response');
   const bodies = [
-    duplicate, form(listing, null), form(listing, Buffer.from('invalid')),
+    duplicate, unexpected, form(listing, null), form(listing, Buffer.from('invalid')),
     form(listing, webp.subarray(0, 20)), form(listing, oversized),
     ...[{url: 'file:///etc'}, {url: 'https://user:secret@cafe.example'}, {tags: [20, 20]},
       {tags: []}, {tags: [20, 9]}, {original: {id: '../oops!'}}, {payment: ' '}, {name: 'a\nb'},
@@ -114,23 +116,6 @@ test('submissions preserve a full 320-character description and 160-character pa
   const record = JSON.parse(writes.find(w => w.path === '/git/trees').body.tree[0].content);
   assert.equal(record.description, description);
   assert.equal(record.payment, payment);
-});
-
-test('rejects malformed or misplaced public contacts before calling external services', async t => {
-  const network = t.mock.method(globalThis, 'fetch', assert.fail);
-  for (const email of ['', 'not an email', 'a@x', 'a@x..net', 'a@-example.com', 'a..b@example.org',
-    'a@x.example,b@y.example', 'a`@example.org', 'a@x.example\n@someone', 'a@x.example\r\nbcc:hi@example.org',
-    'a'.repeat(65) + '@example.org', 'a@' + 'a'.repeat(64) + '.com', new Blob(['x'])]) {
-    const data = form();
-    data.set('public_email', email);
-    assert.equal((await submit(data)).status, 400);
-  }
-  const duplicate = form();
-  duplicate.append('public_email', 'one@example.org');
-  duplicate.append('public_email', 'two@example.org');
-  assert.equal((await submit(duplicate)).status, 400);
-  assert.equal((await submit(form({...listing, public_email: 'one@example.org'}))).status, 400);
-  assert.equal(network.mock.callCount(), 0);
 });
 
 for (const verify of [{success: false}, {hostname: 'another.example'}, {action: 'maintenance'}]) {
@@ -180,39 +165,17 @@ test('new merchant creates one commit, one new branch and one PR with controlled
   assert.match(items[3], /Pirate Chain publicly/);
   assert.match(items[4], /description, image, payment instructions, category and subcategory/);
   assert.match(pr.body, /directory checks pass, merge this pull request/);
-  assert.doesNotMatch(pr.body, /leave a comment|approval comment|submit review/i);
-  assert.match(pr.body, /contact the merchant through their official website/);
+  assert.doesNotMatch(pr.body, /approval comment|submit review/i);
+  assert.match(pr.body, /Post any questions as comments on this pull request/);
   assert.match(pr.body, /\n\nOnce this pull request is merged, GitHub Pages will rebuild the site\. .*a few minutes.*live site\.$/);
   assert.doesNotMatch(pr.body, /#changes|#decline|Copy a comment|CI results|file changes|YYYY-MM-DD/);
-});
-
-test('a public contact appears only in the PR description for new listings and edits', async t => {
-  t.mock.timers.enable({apis: ['Date'], now: Date.parse('2026-05-31T12:00:00Z')});
-  const writes = services(t);
-  const email = 'sales.team+listing@shop.example.org';
-  for (const make of [() => form(), () => form({...listing, original}, null)]) {
-    await submit(make());
-    const without = writes.splice(0);
-    const data = make();
-    data.set('public_email', email);
-    const response = await submit(data);
-    assert.deepEqual(await response.json(), {number: 42});
-    const withContact = writes.splice(0);
-    const pr = withContact.at(-1).body;
-    assert.ok(pr.body.includes('contact the submitter at `' + email + '` (unverified)'));
-    assert.match(pr.body, /directory checks pass, merge this pull request/);
-    assert.doesNotMatch(pr.body, /through their official website/);
-    // The record, image, commit, branch, title and checklist must stay identical.
-    pr.body = pr.body.replace('For questions, contact the submitter at `' + email + '` (unverified).',
-      'For more information, contact the merchant through their official website.');
-    assert.deepEqual(withContact, without);
-  }
 });
 
 test('destination edits preserve identity, image, history and the original submission date', async t => {
   const writes = services(t);
   const result = await submit(form({...listing, original}, null));
   assert.equal(result.status, 201);
+  assert.match(writes.at(-1).body.body, /Post any questions as comments on this pull request/);
   const {tree} = writes[0].body;
   assert.equal(tree.length, 1);
   assert.deepEqual(JSON.parse(tree[0].content), {
@@ -252,9 +215,6 @@ test('a color profile from a browser canvas is removed without losing transparen
 test('retry finds the existing PR without writing again', async t => {
   const writes = services(t, {pulls: [{number: 57}]});
   assert.deepEqual(await (await submit(form())).json(), {number: 57});
-  const retry = form();
-  retry.set('public_email', 'new.contact@example.org');
-  assert.deepEqual(await (await submit(retry)).json(), {number: 57});
   assert.deepEqual(writes, []);
 });
 

@@ -38,14 +38,17 @@
   <link rel="icon" type="image/svg+xml" sizes="any" href="{{ '/assets/img/site/Pirate_Logo_Ship_Gold.svg' | relative_url }}">
   <link rel="preload" as="font" type="font/woff2" href="{{ '/assets/fonts/inter.woff2' | relative_url }}" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/global.css' | relative_url }}">
-  {% if page.style == 'index' or page.style == 'listing' %}
+  {% if page.style == 'index' or page.listing_preview %}
     <link rel="stylesheet" href="{{ '/assets/css/merchant.css' | relative_url }}">
     <script defer src="{{ '/assets/js/merchant-frame.js' | relative_url }}"></script>
+  {% endif %}
+  {% if page.listing_preview %}
+    <link rel="stylesheet" href="{{ '/assets/css/listing-preview.css' | relative_url }}">
   {% endif %}
   <script defer src="{{ '/assets/js/navigation.js' | relative_url }}"></script>
   {% if page.style %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.style | append: '.css' | relative_url }}">{% endif %}
   {% if page.style == 'review' %}<script defer src="{{ '/assets/js/guide.js' | relative_url }}"></script>{% endif %}
-  {% if page.script %}<script defer src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
+  {% if page.script %}<script {% if page.listing_preview %}type="module"{% else %}defer{% endif %} src="{{ '/assets/js/' | append: page.script | append: '.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

@@ -1,35 +1,19 @@
+import { renderPreview, setPreviewImage } from './listing-preview.js';
+
 (() => {
   'use strict';
 
-  const {directory, images, covers, repo, endpoint, sitekey} = document.querySelector('.listing').dataset;
+  const {directory, images, repo, endpoint, sitekey} = document.querySelector('.listing').dataset;
   const el = id => document.getElementById(id);
   const previewOnly = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
     && new URL(endpoint, location.href).hostname.endsWith('.workers.dev');
   const form = el('listing-form');
-  const shareEmail = el('share-email');
-  const email = el('listing-email');
-  function toggleEmail() {
-    email.disabled = el('public-contact').hidden = !shareEmail.checked;
-    if (email.disabled) email.value = '';
-  }
-  shareEmail.addEventListener('change', toggleEmail);
-  toggleEmail();
   const fields = ['name', 'url', 'description', 'payment'];
   const category = el('primary-section');
   const subcategory = el('primary-subsection');
   const tags = [...el('tag-list').content.querySelectorAll('option')];
   const tagById = new Map(tags.map(tag => [Number(tag.value), tag]));
   const file = el('listing-image');
-  const previews = [el('gallery-image'), el('sample-image')];
-  const previewMode = el('preview-mode');
-  function switchPreview() {
-    const full = previewMode.value === '1';
-    el('main-preview').hidden = full;
-    el('full-preview').hidden = !full;
-    previewMode.setAttribute('aria-valuetext', el(full ? 'full-label' : 'main-label').textContent.trim());
-  }
-  previewMode.addEventListener('input', switchPreview);
-  switchPreview();
 
   const submit = el('submit-listing');
   const status = el('submit-status');
@@ -73,11 +57,14 @@
 
   function render() {
     const url = website(value('url'));
-    el('gallery-name').textContent = el('sample-name').textContent = value('name') || 'Your business';
-    el('sample-description').textContent = value('description') || 'Your description will appear here.';
-    el('sample-payment').textContent = value('payment');
-    el('sample-instructions').hidden = !value('payment');
-    el('sample-url').textContent = url?.hostname || 'yourwebsite.com';
+    renderPreview({
+      name: value('name') || 'Your business',
+      description: value('description') || 'Your description will appear here.',
+      payment: value('payment'),
+      hostname: url?.hostname || 'yourwebsite.com',
+      category: category.value ? category.selectedOptions[0].textContent : 'Category',
+      tag: subcategory.value ? subcategory.selectedOptions[0].textContent : 'Subcategory'
+    });
     const visit = el('sample-visit');
     if (url) visit.href = url.href;
     else visit.removeAttribute('href');
@@ -85,10 +72,6 @@
       const input = el('listing-' + field);
       el(field + '-count').textContent = input.value.length + ' / ' + input.maxLength;
     }
-    el('gallery-category').textContent = el('sample-category').textContent =
-      category.value ? category.selectedOptions[0].textContent : 'Category';
-    el('gallery-tag').textContent = el('sample-tag').textContent =
-      subcategory.value ? subcategory.selectedOptions[0].textContent : 'Subcategory';
   }
 
   function setImage(blob) {
@@ -97,12 +80,7 @@
     imageURL = blob ? URL.createObjectURL(blob) : null;
     el('keep-image').hidden = !current || !blob;
     const src = imageURL || (current && images + encodeURIComponent(current.image));
-    for (const preview of previews) {
-      if (src) preview.src = src;
-      else preview.removeAttribute('src');
-      preview.hidden = !src;
-    }
-    el('gallery-image').parentElement.classList.toggle('cover', !!current && covers.split(',').includes(current.id));
+    setPreviewImage(src, current?.id);
     el('image-status').textContent = blob ? 'WebP ready · ' + Math.ceil(blob.size / 1024) + ' KB'
       : current ? 'Keeping the current image. Choose a file to replace it.' : '';
   }
@@ -179,8 +157,6 @@
       payment: value('payment'), tags: [Number(tag.value)], original: current || undefined
     }));
     if (imageBlob) data.set('image', imageBlob, 'merchant.webp');
-    // Keep the optional contact separate from the directory record.
-    if (shareEmail.checked && email.value) data.set('public_email', email.value);
     data.set('cf-turnstile-response', token);
     el('listing-error').hidden = true;
     form.setAttribute('aria-busy', 'true');

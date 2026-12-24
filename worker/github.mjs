@@ -32,11 +32,10 @@ function matches(current, original) {
     keys.every(key => JSON.stringify(current[key]) === JSON.stringify(original[key]));
 }
 
-export async function proposeListing(env, {record, original, image, publicEmail}) {
+export async function proposeListing(env, {record, original, image}) {
   const api = github(env);
   const base = env.BASE_BRANCH;
-  // Keep the contact out of merchant IDs and branches. A retry returns the
-  // existing PR without overwriting its contact or the reviewer's checklist.
+  // Identical submissions reuse the open PR and its review conversation.
   const hash = await crypto.subtle.digest('SHA-256', Buffer.concat([
     Buffer.from(JSON.stringify([record, original])), image || Buffer.alloc(0)
   ]));
@@ -92,9 +91,7 @@ export async function proposeListing(env, {record, original, image, publicEmail}
     '- [ ] The site mentions Pirate Chain publicly and customers can pay with ARRR.',
     '- [ ] The description, image, payment instructions, category and subcategory accurately represent the business.',
     '',
-    'If the listing meets the guidelines and the directory checks pass, merge this pull request. ' +
-      (publicEmail ? 'For questions, contact the submitter at `' + publicEmail + '` (unverified).'
-        : 'For more information, contact the merchant through their official website.')
+    'Post any questions as comments on this pull request. If the listing meets the guidelines and the directory checks pass, merge this pull request.'
   ].join('\n');
   return openProposal(api, env, {branch, parent, tree, title, body});
 }

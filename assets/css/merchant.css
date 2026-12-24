@@ -1,5 +1,5 @@
-/* Shared by the directory and the listing form. */
-body { background-color: var(--merchant-surface); }
+/* Shared by the directory, listing form and review page. */
+body:has(.hero) { background-color: var(--merchant-surface); }
 .hero {
   overflow: hidden;
   background-color: var(--merchant-surface);

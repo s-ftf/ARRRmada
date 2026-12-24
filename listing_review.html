@@ -5,6 +5,7 @@ article_type: Article
 description: Check a merchant’s website, ARRR payment instructions and listing details against the ARRRmada guidelines before deciding on the GitHub pull request.
 style: review
 script: review
+listing_preview: true
 ---
 <header class="review-head">
   <div class="wrap">
@@ -30,7 +31,7 @@ script: review
   <article class="review-guide">
     <section id="submission">
       <h2><span>Step 1</span> Merchant submission</h2>
-      <p>Submitting the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> automatically opens a GitHub pull request (PR). <a href="{{ '/assets/img/site/listing-pull-request.png' | relative_url }}" target="_blank" rel="noopener noreferrer">See an example PR ↗</a></p>
+      <p>Submitting the <a href="{{ '/listing_tool.html' | relative_url }}">merchant form</a> automatically opens a GitHub pull request (PR). <a id="submission-pr" href="{{ '/assets/img/site/listing-pull-request.png' | relative_url }}" target="_blank" rel="noopener noreferrer">See an example PR ↗</a></p>
       <div class="prompt-box" id="pr-picker" data-nosnippet hidden>
         <form id="pr-form">
           <label for="pr-reference">Pull request number or URL</label>
@@ -63,27 +64,17 @@ script: review
         <p id="manual-load" hidden><button type="button" class="load-reference">Load a PR</button> to view the submitted listing and file changes.</p>
 
         <h4>Protect your machine</h4>
-        <p>Open submitted sites only in a disposable virtual machine (VM) or an isolated remote browser. Use a fresh session with no saved logins, wallet extensions or access to local files and private networks.</p>
-        <p>A VPN is optional. Without one, a site you visit from a local VM may see your network’s public IP address.</p>
-        <details class="prompt-box vm-setup">
-          <summary id="vm-prompt-title">Disposable VM prompt</summary>
-          {% capture vm_prompt %}{% include vm-prompt.txt %}{% endcapture %}
-          <textarea id="vm-prompt" aria-labelledby="vm-prompt-title" readonly rows="8" spellcheck="false">{{ vm_prompt | strip | escape }}</textarea>
-          <div class="prompt-actions">
-            <button type="button" class="button" data-copy="vm-prompt" hidden>Copy VM prompt</button>
-            <span role="status"></span>
-          </div>
-        </details>
+        <p>Open submitted sites in a disposable virtual machine (VM) connected through a VPN. Use an up-to-date browser with a fresh profile, no saved logins and no wallet extensions. Block the VM’s access to your local network and turn off folder and clipboard sharing.</p>
 
         <h4>Review the AI report</h4>
-        <p>Run the <a id="prompt-link" href="#prompt">AI review prompt</a> with your preferred AI agent. Read the generated report and check the evidence it cites.</p>
+        <p>Run the <a id="prompt-link" href="#prompt">AI review prompt</a> with your preferred AI agent. The prompt is prefilled with the submitted listing and asks the agent to return a full report with findings.</p>
 
         <h4>Visitor safety</h4>
-        <p>Check <bdi id="review-domain">the domain</bdi> for lookalikes, phishing and malware before visiting. Look up only the public hostname. Searches may be shared, so leave out paths, tokens and personal details.</p>
+        <p>Check <bdi id="review-domain">the domain</bdi> for lookalikes, phishing and malware before visiting. <span id="lookup-hint">Look up only the public hostname. Searches may be shared, so leave out paths, tokens and personal details.</span></p>
         <ul class="review-list safety-tools">
-          <li><a href="https://transparencyreport.google.com/safe-browsing/search" target="_blank" rel="noopener noreferrer">Google Safe Browsing ↗</a></li>
-          <li><a href="https://www.virustotal.com/gui/home/search" target="_blank" rel="noopener noreferrer">VirusTotal ↗</a></li>
-          <li><a href="https://check.spamhaus.org/" target="_blank" rel="noopener noreferrer">Spamhaus ↗</a></li>
+          <li><a href="https://transparencyreport.google.com/safe-browsing/search" data-lookup="?url=" target="_blank" rel="noopener noreferrer">Google Safe Browsing ↗</a></li>
+          <li><a href="https://www.virustotal.com/gui/home/search" data-lookup="/gui/domain/" target="_blank" rel="noopener noreferrer">VirusTotal ↗</a></li>
+          <li><a href="https://check.spamhaus.org/" data-lookup="/query/domain/" target="_blank" rel="noopener noreferrer">Spamhaus ↗</a></li>
         </ul>
 
         <h4>Merchant site content</h4>
@@ -93,23 +84,23 @@ script: review
         <h4>Pirate Chain listing</h4>
         <p>Confirm that the merchant’s public website says it accepts ARRR and explains how to pay at checkout.</p>
 
-        <h4>Listing details</h4>
+        <h4 id="preview-title">Listing details</h4>
         <p>Check that the submitted listing matches the website content.</p>
-        <div id="proposal-preview" data-tags="{{ site.data.tags | jsonify | escape }}" data-categories="{{ site.data.categories | jsonify | escape }}" data-nosnippet hidden>
-          <strong id="proposed-name"></strong>
-          <dl>
-            <dt>Description</dt><dd id="proposed-description"></dd>
-            <dt>Pay with ARRR</dt><dd id="proposed-payment"></dd>
-            <dt>Category and subcategory</dt><dd id="proposed-tags"></dd>
-            <dt id="proposed-date-label" hidden>Submitted on</dt><dd id="proposed-date" hidden></dd>
-          </dl>
-          <a id="proposed-image" target="_blank" rel="noopener noreferrer" hidden>View image on GitHub ↗</a>
+        <div id="proposal-preview" class="listing-preview"
+             data-tags="{{ site.data.tags | jsonify | escape }}" data-categories="{{ site.data.categories | jsonify | escape }}" data-nosnippet hidden>
+          {% include listing-preview.html review=true %}
+          <div class="proposal-meta">
+            <span id="proposed-date" hidden></span>
+            <span id="image-unavailable" hidden>Image preview unavailable.</span>
+            <a id="proposed-image" target="_blank" rel="noopener noreferrer" hidden>View image on GitHub ↗</a>
+          </div>
         </div>
       </div>
 
       <div class="prompt-box" id="prompt" tabindex="-1" data-repo="{{ site.repo | escape }}" data-nosnippet>
         <h3>AI review prompt</h3>
-        <p><span id="prompt-load" hidden><button type="button" class="load-reference">Load a PR</button> to fill in the prompt. </span>Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
+        <p id="prompt-load" hidden>No PR connected. <button type="button" class="load-reference">Load a PR</button> to prefill the prompt.</p>
+        <p>Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
         <noscript>Copy the template below and replace the bracketed lines with the PR link and complete proposed merchant JSON.</noscript>
         {% capture template %}{% include review-prompt.txt %}{% endcapture %}
         <div class="prompt-actions">
@@ -144,35 +135,16 @@ script: review
 
       <div class="review-panel" id="changes">
         <h3>Request changes</h3>
-        <p>Post a <a data-pr-tab="#new_comment_form">PR comment</a> and keep the PR open. Send the question to the email in the PR or use the merchant’s official website.</p>
-        <label class="comment-reason" hidden>Reason
-          <select>
-            <option value="">Missing Pirate Chain mention</option>
-            <option value="How do customers pay with ARRR? Please share your checkout or invoice instructions so we can finish reviewing your listing.">Unclear payment instructions</option>
-            <option value="We couldn’t open the website in your listing. Could you check the link and send us the correct public URL?">Website unavailable</option>
-            <option value="The listing details don’t match your website. Could you confirm which description, image and category best represent your business?">Listing details don’t match</option>
-          </select>
-        </label>
-        <blockquote><span>We couldn’t find Pirate Chain on your website. Could you add a note about paying with ARRR or send us the link if it’s already there?</span><span id="question-link"></span></blockquote>
-        <div class="prompt-actions">
-          <button type="button" id="copy-question" class="button secondary" hidden>Copy comment</button>
-          <span role="status"></span>
-        </div>
+        <p>Post your questions or requested changes in a <a data-pr-tab="#new_comment_form">PR comment</a>. Keep the PR open for a reply.</p>
       </div>
 
       <div class="review-panel" id="decline">
         <h3>Decline</h3>
         <p>Post a <a data-pr-tab="#new_comment_form">PR comment</a>, then select <strong>Close pull request</strong> in the <a data-pr-tab="">PR conversation</a>.</p>
-        <label class="comment-reason" hidden>Reason
-          <select>
-            <option value="">Listing guidelines</option>
-            <option value="We’re closing this request because the business is already listed. To update it, choose “Suggest an edit” on the existing listing.">Duplicate listing</option>
-            <option value="We’re closing this request because we couldn’t confirm that customers can pay with ARRR. Please resubmit when your site explains how to pay with Pirate Chain.">ARRR payment unconfirmed</option>
-            <option value="We’re closing this request because the website raised visitor safety concerns. Please address the security warnings before resubmitting.">Visitor safety</option>
-            <option value="We’re closing this request because the website’s content isn’t suitable for a general audience.">Unsuitable content</option>
-          </select>
-        </label>
-        <blockquote><span>Thanks for your submission. We’re closing this request because the listing doesn’t meet our guidelines. {{ '/listing_guidelines.html' | absolute_url }}</span></blockquote>
+        <blockquote>
+          <p>Thanks for your submission. We’re closing this request because the listing doesn’t meet our guidelines. {{ '/listing_guidelines.html' | absolute_url }}</p>
+          <p>To discuss this decision, please visit us on Discord. <a href="{{ site.discord_url | escape }}" target="_blank" rel="noopener noreferrer">{{ site.discord_url | escape }}</a></p>
+        </blockquote>
         <div class="prompt-actions">
           <button type="button" id="copy-decline" class="button secondary" hidden>Copy comment</button>
           <span role="status"></span>
