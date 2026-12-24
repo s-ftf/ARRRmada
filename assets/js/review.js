@@ -294,6 +294,7 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
     // Substitute the JSON last, as plain text, even if it contains replacement tokens.
     preview.value = template.replace('[Insert the GitHub PR and Files changed links here]', () => context.join('\n'))
       .replace('[Paste the complete proposed merchant JSON here]', () => JSON.stringify(record, null, 2));
+    el('prompt-description').hidden = false;
     copy.disabled = false;
     copy.querySelector('span').textContent = 'Copy prompt';
   }
@@ -313,6 +314,7 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
     setPreviewImage(null);
     el('proposed-image').removeAttribute('href');
     preview.value = template;
+    el('prompt-description').hidden = true;
     copy.disabled = Boolean(reference.value.trim() || manual.value.trim());
     copy.querySelector('span').textContent = 'Copy template';
     reset.hidden = !copy.disabled;

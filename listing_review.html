@@ -100,7 +100,7 @@ listing_preview: true
       <div class="prompt-box" id="prompt" tabindex="-1" data-repo="{{ site.repo | escape }}" data-nosnippet>
         <h3>AI review prompt</h3>
         <p id="prompt-load" hidden>No PR connected. <button type="button" class="load-reference">Load a PR</button> to prefill the prompt.</p>
-        <p>Check the preview for private details, then copy the prompt into your AI assistant. Verify its sources yourself.</p>
+        <p id="prompt-description" hidden>This prompt is prefilled with the submitted listing details. Please run it in your preferred AI agent and review the generated report.</p>
         <noscript>Copy the template below and replace the bracketed lines with the PR link and complete proposed merchant JSON.</noscript>
         {% capture template %}{% include review-prompt.txt %}{% endcapture %}
         <div class="prompt-actions">
