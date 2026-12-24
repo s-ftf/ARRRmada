@@ -15,8 +15,6 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
   const reset = el('reset-pr');
   const submissionLink = el('submission-pr');
   const {href: exampleUrl, textContent: exampleText} = submissionLink;
-  const lookupHint = el('lookup-hint');
-  const manualHint = lookupHint.textContent;
   const safetyLinks = [...document.querySelectorAll('[data-lookup]')].map(link => ({link, home: link.href}));
   const preview = el('review-prompt');
   const copy = el('copy-prompt');
@@ -253,9 +251,6 @@ import { renderPreview, setPreviewImage } from './listing-preview.js';
     for (const {link, home} of safetyLinks) {
       link.href = domain ? new URL(link.dataset.lookup + encodeURIComponent(domain), home).href : home;
     }
-    lookupHint.textContent = domain
-      ? 'Opening a link sends the hostname to that service. Searches may be shared.'
-      : manualHint;
   }
 
   function showProposal(number, record, links, image) {
